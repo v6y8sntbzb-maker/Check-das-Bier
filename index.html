@@ -329,7 +329,7 @@ async function loadDatabase(){
    try{localStorage.setItem(cacheKey,JSON.stringify(national))}catch(e){console.warn('Datenbank konnte nicht im Gerätespeicher gesichert werden',e)}
   }
   const merged=new Map();
-  [...national,...local].forEach(x=>{if(x&&x.name&&Number.isFinite(Number(x.lat))&&Number.isFinite(Number(x.lon)))merged.set((x.name+'|'+(x.city||'')).toLowerCase(),{...x,lat:Number(x.lat),lon:Number(x.lon)})});
+  [...national,...local].filter(x=>!(/bunthaus/i.test(String(x?.name||''))||/moorwerder hauptdeich\s*33/i.test(String(x?.address||'')))).forEach(x=>{if(x&&x.name&&Number.isFinite(Number(x.lat))&&Number.isFinite(Number(x.lon)))merged.set((x.name+'|'+(x.city||'')).toLowerCase(),{...x,lat:Number(x.lat),lon:Number(x.lon)})});
   database=[...merged.values()];
   if(!database.length)throw Error('Es sind keine Brauereistandorte verfügbar.');
   return database;
