@@ -271,7 +271,7 @@ const $=id=>document.getElementById(id), states=['Baden-Württemberg','Bayern','
 let map,markers=L.layerGroup(),center=null,all=[],database=[],databaseReady=null,suggestTimer=null,suggestAbort=null,suggestItems=[],favorites=JSON.parse(localStorage.getItem('beer-favs-v2')||'[]'),visited=JSON.parse(localStorage.getItem('beer-visited-v1')||'[]'),showFavs=false,busy=false;
 const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function status(s){$('status').textContent=s}
-function initMap(){map=L.map('map',{zoomControl:true,preferCanvas:true}).setView([51.1,10.45],6);L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',{subdomains:'abcd',maxZoom:20,maxNativeZoom:19,tileSize:256,zoomOffset:0,updateWhenIdle:true,keepBuffer:3,attribution:'© OpenStreetMap-Mitwirkende © CARTO'}).addTo(map);markers.addTo(map)}
+function initMap(){map=L.map('map',{zoomControl:true,preferCanvas:true}).setView([51.1,10.45],6);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{subdomains:'abc',maxZoom:19,updateWhenIdle:true,keepBuffer:3,attribution:'© OpenStreetMap-Mitwirkende'}).addTo(map);markers.addTo(map)}
 function stateOf(r){
  const raw=[r.state,r.state_province,r.address,r.city].filter(Boolean).join(' ').toLowerCase();
  const aliases={
