@@ -1,7 +1,7 @@
 {
   "version": 1,
   "region": "Celle und Umgebung",
-  "updated": "2026-11-17",
+  "updated": "2026-12-05",
   "sourceNote": "Lokaler Startbestand aus recherchierten Brauereien und Braugasthäusern. Ausschank, Direktverkauf und Besuchszeiten vor Anfahrt beim Betrieb prüfen. Einige Kartenpunkte sind Ortslagen-Näherungen.",
   "breweries": [
     {
@@ -123,6 +123,21 @@
       "website": "https://www.braumanufaktur-haerke.de/",
       "source": "https://www.peine-erleben.de/d1i-item-page/braumanufaktur-haerke-100041067/",
       "positionAccuracy": "approximate",
+      "state": "Niedersachsen"
+    },
+    {
+      "id": "brauhaus-joh-albrecht-soltau",
+      "name": "Brauhaus Joh. Albrecht",
+      "address": "Winsener Straße 34d, 29614 Soltau",
+      "city": "Soltau",
+      "lat": 52.99148,
+      "lon": 9.84792,
+      "kind": "pub",
+      "service": "Brauereigasthaus mit eigener Brauanlage",
+      "status": "Offizielle Brauhaus-Seite führt den Standort Soltau und veröffentlicht aktuelle Aktionsangebote; Ausschank und Öffnungszeiten vor Besuch prüfen.",
+      "website": "https://www.brauhaus-joh-albrecht.de/soltau/",
+      "source": "https://www.brauhaus-joh-albrecht.de/soltau/images/stories/pdf/sol_woche.pdf",
+      "positionAccuracy": "address",
       "state": "Niedersachsen"
     }
   ]
