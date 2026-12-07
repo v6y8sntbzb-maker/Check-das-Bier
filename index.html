@@ -234,6 +234,29 @@ body.dark .state-card,body.dark .state-detail,body.dark .state-visited-item{back
 body.dark .state-card small,body.dark .state-note,body.dark .state-visited-item small{color:#a6b6aa}
 @media(max-width:360px){.state-progress-grid{grid-template-columns:1fr}.footer button{font-size:9px;padding-left:1px;padding-right:1px}.footer button .navicon{font-size:20px}}
 
+
+/* Mobile-first beer chronicle cards with always-visible rating controls */
+.chronicle-list{display:grid;gap:10px;padding:12px}
+.chronicle-card{background:#fffdf7;border:1px solid #dfcfad;border-radius:16px;padding:13px;color:#2a1b0b;box-shadow:0 3px 9px #24140618}
+.chronicle-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:9px}
+.chronicle-info{min-width:0;flex:1}
+.chronicle-info .name{font-size:15px;line-height:1.3}
+.chronicle-visited{flex:none;background:#e7f6e9;color:#176b35;border-radius:99px;padding:5px 8px;font-size:10px;font-weight:850}
+.chronicle-rating-area{margin-top:12px;padding:10px;background:#f7ecd5;border:1px solid #ead8b4;border-radius:12px}
+.chronicle-rating-label{font-size:11px;font-weight:850;color:#70502b;margin-bottom:5px}
+.chronicle-rating-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.chronicle-mug{border:1px solid #d6c29a!important;background:#fffaf0!important;border-radius:9px!important;width:42px;height:42px;padding:3px!important;font-size:23px!important;line-height:1!important;opacity:.38;filter:grayscale(1)}
+.chronicle-mug.selected{opacity:1;filter:none;background:#fff0c2!important;border-color:#d6a33e!important;box-shadow:0 0 0 1px #e0b84c}
+.chronicle-score{display:block;font-size:11px;color:#806c4e;margin-top:6px;font-weight:750}
+.chronicle-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chronicle-actions a,.chronicle-actions button{border:1px solid #d6c29a;border-radius:10px;background:#f8f1e3;color:#315b40;padding:8px 11px;text-decoration:none;font-size:11px;font-weight:800}
+.chronicle-actions button{color:#8b342d}
+body.dark .chronicle-card{background:#1a2a20;color:#e5efe7;border-color:#405746}
+body.dark .chronicle-rating-area{background:#263b2b;border-color:#405746}
+body.dark .chronicle-rating-label,body.dark .chronicle-score{color:#c4d6c8}
+body.dark .chronicle-mug{background:#213529!important;border-color:#607765!important}
+body.dark .chronicle-mug.selected{background:#57471f!important;border-color:#d6a33e!important}
+
 </style></head><body>
 <main class="shell">
 <header class="header"><div class="brand"><div class="logo">🍺</div><div><h1>Check das <span>Bier</span></h1><p>Brauerei-Finder</p></div></div><button class="menu" id="themeBtn" aria-label="Darstellung wechseln">☾</button></header>
@@ -254,7 +277,7 @@ body.dark .state-card small,body.dark .state-note,body.dark .state-visited-item 
 </div>
 <section class="panel hidden" id="visitedPanel">
  <div class="resulthead"><div><div class="eyebrow">DEINE BIER-CHRONIK</div><h2>Bereits besuchte Brauereien</h2></div><span class="pill" id="visitedCount">0 besucht</span></div>
- <div class="visited-table-wrap"><table class="visited-table"><thead><tr><th>Brauerei</th><th>Ort / Adresse</th><th>Bewertung</th><th>Aktionen</th></tr></thead><tbody id="visitedRows"><tr><td colspan="4" class="empty">Noch keine Brauerei als besucht markiert.</td></tr></tbody></table></div>
+ <div id="visitedRows" class="chronicle-list"><div class="empty">Noch keine Brauerei als besucht markiert.</div></div>
 </section>
 <section class="panel hidden" id="stateProgressPanel">
  <div class="resulthead"><div><div class="eyebrow">DEINE BUNDESLAND-CHRONIK</div><h2>Fortschritt nach Bundesland</h2></div></div>
@@ -426,27 +449,44 @@ async function showVisited(){
  $('notice').classList.add('hidden');
  document.querySelectorAll('.footer button').forEach(x=>x.classList.remove('active'));
  $('visitedBtn').classList.add('active');
- $('visitedRows').innerHTML='<tr><td colspan="4" class="empty">Lade deine Besuchsliste …</td></tr>';
+ $('visitedRows').innerHTML='<div class="empty">Lade deine Besuchsliste …</div>';
  try{
   await loadDatabase();
   const rows=database.filter(r=>visited.includes(r.id)).sort((a,b)=>a.name.localeCompare(b.name,'de'));
   $('visitedCount').textContent=rows.length+' besucht';
   $('visitedRows').innerHTML='';
-  if(!rows.length){$('visitedRows').innerHTML='<tr><td colspan="4" class="empty">Noch keine Brauerei als besucht markiert. Markiere Brauereien in der Ergebnisliste oder direkt auf der Karte.</td></tr>';return}
+  if(!rows.length){$('visitedRows').innerHTML='<div class="empty">Noch keine Brauerei als besucht markiert. Markiere Brauereien in der Ergebnisliste oder direkt auf der Karte.</div>';return}
   rows.forEach(r=>{
-   const tr=document.createElement('tr');
-   const name=document.createElement('td');name.textContent=r.name;
-   const address=document.createElement('td');address.textContent=r.address||r.city||'Keine Adresse hinterlegt';
-   const ratingCell=document.createElement('td');
-   const ratingWrap=document.createElement('div');ratingWrap.className='rating chronicle-rating';
-   for(let n=1;n<=5;n++){const rateBtn=document.createElement('button');rateBtn.type='button';rateBtn.textContent='🍺';rateBtn.setAttribute('aria-label',n+' von 5 Bierkrügen');if(n<=(ratings[r.id]||0))rateBtn.classList.add('selected');rateBtn.onclick=()=>{ratings[r.id]=n;localStorage.setItem('beer-ratings-v1',JSON.stringify(ratings));showVisited()};ratingWrap.appendChild(rateBtn)}
-   ratingCell.appendChild(ratingWrap);
-   const actions=document.createElement('td');
+   const card=document.createElement('article');card.className='chronicle-card';
+   const head=document.createElement('div');head.className='chronicle-card-head';
+   const info=document.createElement('div');info.className='chronicle-info';
+   const name=document.createElement('div');name.className='name';name.textContent=r.name;
+   const address=document.createElement('div');address.className='meta';address.textContent=r.address||r.city||'Keine Adresse hinterlegt';
+   info.append(name,address);
+   const badge=document.createElement('span');badge.className='chronicle-visited';badge.textContent='✓ Besucht';
+   head.append(info,badge);
+   const ratingArea=document.createElement('div');ratingArea.className='chronicle-rating-area';
+   const label=document.createElement('div');label.className='chronicle-rating-label';label.textContent='Deine Bewertung';
+   const controls=document.createElement('div');controls.className='chronicle-rating-controls';
+   const current=Number(ratings[r.id]||0);
+   const score=document.createElement('span');score.className='chronicle-score';score.textContent=current?current+' von 5 Bierkrügen':'Noch nicht bewertet';
+   for(let n=1;n<=5;n++){
+    const rateBtn=document.createElement('button');rateBtn.type='button';rateBtn.className='chronicle-mug'+(n<=current?' selected':'');rateBtn.textContent='🍺';rateBtn.setAttribute('aria-label',n+' von 5 Bierkrügen bewerten');rateBtn.title=n+' von 5 Bierkrügen';
+    rateBtn.addEventListener('click',()=>{
+     ratings[r.id]=n;
+     try{localStorage.setItem('beer-ratings-v1',JSON.stringify(ratings))}catch(e){status('Bewertung konnte auf diesem Gerät nicht gespeichert werden.')}
+     showVisited();
+    });
+    controls.appendChild(rateBtn);
+   }
+   ratingArea.append(label,controls,score);
+   const actions=document.createElement('div');actions.className='chronicle-actions';
    const route=document.createElement('a');route.href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(r.address||r.name);route.target='_blank';route.rel='noopener';route.textContent='Route';
-   const remove=document.createElement('button');remove.type='button';remove.textContent='Entfernen';remove.onclick=()=>{visited=visited.filter(id=>id!==r.id);localStorage.setItem('beer-visited-v1',JSON.stringify(visited));showVisited()};
-   actions.append(route,remove);tr.append(name,address,ratingCell,actions);$('visitedRows').append(tr);
+   const remove=document.createElement('button');remove.type='button';remove.textContent='Aus Chronik entfernen';remove.addEventListener('click',()=>{visited=visited.filter(id=>id!==r.id);localStorage.setItem('beer-visited-v1',JSON.stringify(visited));showVisited()});
+   actions.append(route,remove);
+   card.append(head,ratingArea,actions);$('visitedRows').appendChild(card);
   });
- }catch(e){$('visitedRows').innerHTML='<tr><td colspan="4" class="empty">Die Besuchsliste konnte nicht geladen werden. Bitte erneut versuchen.</td></tr>'}
+ }catch(e){$('visitedRows').innerHTML='<div class="empty">Die Besuchsliste konnte nicht geladen werden. Bitte erneut versuchen.</div>'}
 }
 $('visitedBtn').onclick=showVisited;
 $('statesBtn').onclick=showStateProgress;
