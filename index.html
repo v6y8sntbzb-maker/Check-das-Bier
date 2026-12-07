@@ -254,7 +254,7 @@ body.dark .state-card small,body.dark .state-note,body.dark .state-visited-item 
 </div>
 <section class="panel hidden" id="visitedPanel">
  <div class="resulthead"><div><div class="eyebrow">DEINE BIER-CHRONIK</div><h2>Bereits besuchte Brauereien</h2></div><span class="pill" id="visitedCount">0 besucht</span></div>
- <div class="visited-table-wrap"><table class="visited-table"><thead><tr><th>Brauerei</th><th>Ort / Adresse</th><th>Aktionen</th></tr></thead><tbody id="visitedRows"><tr><td colspan="3" class="empty">Noch keine Brauerei als besucht markiert.</td></tr></tbody></table></div>
+ <div class="visited-table-wrap"><table class="visited-table"><thead><tr><th>Brauerei</th><th>Ort / Adresse</th><th>Bewertung</th><th>Aktionen</th></tr></thead><tbody id="visitedRows"><tr><td colspan="4" class="empty">Noch keine Brauerei als besucht markiert.</td></tr></tbody></table></div>
 </section>
 <section class="panel hidden" id="stateProgressPanel">
  <div class="resulthead"><div><div class="eyebrow">DEINE BUNDESLAND-CHRONIK</div><h2>Fortschritt nach Bundesland</h2></div></div>
@@ -426,23 +426,27 @@ async function showVisited(){
  $('notice').classList.add('hidden');
  document.querySelectorAll('.footer button').forEach(x=>x.classList.remove('active'));
  $('visitedBtn').classList.add('active');
- $('visitedRows').innerHTML='<tr><td colspan="3" class="empty">Lade deine Besuchsliste …</td></tr>';
+ $('visitedRows').innerHTML='<tr><td colspan="4" class="empty">Lade deine Besuchsliste …</td></tr>';
  try{
   await loadDatabase();
   const rows=database.filter(r=>visited.includes(r.id)).sort((a,b)=>a.name.localeCompare(b.name,'de'));
   $('visitedCount').textContent=rows.length+' besucht';
   $('visitedRows').innerHTML='';
-  if(!rows.length){$('visitedRows').innerHTML='<tr><td colspan="3" class="empty">Noch keine Brauerei als besucht markiert. Markiere Brauereien in der Ergebnisliste oder direkt auf der Karte.</td></tr>';return}
+  if(!rows.length){$('visitedRows').innerHTML='<tr><td colspan="4" class="empty">Noch keine Brauerei als besucht markiert. Markiere Brauereien in der Ergebnisliste oder direkt auf der Karte.</td></tr>';return}
   rows.forEach(r=>{
    const tr=document.createElement('tr');
    const name=document.createElement('td');name.textContent=r.name;
    const address=document.createElement('td');address.textContent=r.address||r.city||'Keine Adresse hinterlegt';
+   const ratingCell=document.createElement('td');
+   const ratingWrap=document.createElement('div');ratingWrap.className='rating chronicle-rating';
+   for(let n=1;n<=5;n++){const rateBtn=document.createElement('button');rateBtn.type='button';rateBtn.textContent='🍺';rateBtn.setAttribute('aria-label',n+' von 5 Bierkrügen');if(n<=(ratings[r.id]||0))rateBtn.classList.add('selected');rateBtn.onclick=()=>{ratings[r.id]=n;localStorage.setItem('beer-ratings-v1',JSON.stringify(ratings));showVisited()};ratingWrap.appendChild(rateBtn)}
+   ratingCell.appendChild(ratingWrap);
    const actions=document.createElement('td');
    const route=document.createElement('a');route.href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(r.address||r.name);route.target='_blank';route.rel='noopener';route.textContent='Route';
    const remove=document.createElement('button');remove.type='button';remove.textContent='Entfernen';remove.onclick=()=>{visited=visited.filter(id=>id!==r.id);localStorage.setItem('beer-visited-v1',JSON.stringify(visited));showVisited()};
-   actions.append(route,remove);tr.append(name,address,actions);$('visitedRows').append(tr);
+   actions.append(route,remove);tr.append(name,address,ratingCell,actions);$('visitedRows').append(tr);
   });
- }catch(e){$('visitedRows').innerHTML='<tr><td colspan="3" class="empty">Die Besuchsliste konnte nicht geladen werden. Bitte erneut versuchen.</td></tr>'}
+ }catch(e){$('visitedRows').innerHTML='<tr><td colspan="4" class="empty">Die Besuchsliste konnte nicht geladen werden. Bitte erneut versuchen.</td></tr>'}
 }
 $('visitedBtn').onclick=showVisited;
 $('statesBtn').onclick=showStateProgress;
