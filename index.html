@@ -246,13 +246,289 @@ body.dark .chronicle-mug.selected{background:#57471f!important;border-color:#d6a
 
 
 
-
-/* Restore the illustrated wooden-sign banner */
-.header{background:#35200f url("./assets/brauerei-banner.svg") center/100% 100% no-repeat!important;height:clamp(265px,40vw,390px)!important;min-height:0!important;max-height:none!important;aspect-ratio:1320/530!important;display:block!important;position:relative!important;margin:0 -10px 12px!important;padding:0!important;border:0!important;border-radius:0!important;overflow:hidden!important}
-.header:before{display:block!important;content:""!important;position:absolute!important;inset:0!important;z-index:0!important;background:linear-gradient(90deg,#10090422 0%,transparent 75%),linear-gradient(0deg,#1a100633,transparent 35%)!important}
-.header:after{content:"Entdecke Brauereien\\A in ganz Deutschland!"!important;white-space:pre!important;display:block!important;position:absolute!important;z-index:1!important;left:8%!important;bottom:5%!important;width:55%!important;text-align:center!important;font-family:"Brush Script MT","Segoe Script",Georgia,serif!important;font-size:clamp(17px,3.2vw,34px)!important;line-height:1.08!important;color:#fff8e9!important;font-style:italic!important;text-shadow:0 2px 5px #140a03!important}
-.header .brand{display:block!important;position:absolute!important;z-index:1!important;left:5%!important;top:26%!important;width:62%!important;text-align:center!important}
+/* Restore the photographic title banner and keep its title text visible */
+.header{
+ background-image:url("./assets/check-das-bier-banner-original.jpg")!important;
+ background-size:100% 100%!important;
+ background-position:center!important;
+ aspect-ratio:1320/598!important;
+ height:auto!important;
+ max-height:none!important;
+ min-height:0!important;
+ position:relative!important;
+ display:block!important;
+}
+.header:before,.header:after{display:none!important;content:none!important}
+.header .brand{
+ display:block!important;
+ position:absolute!important;
+ z-index:2!important;
+ left:4%!important;
+ top:8%!important;
+ width:92%!important;
+ text-align:center!important;
+}
 .header .logo{display:none!important}
-.header .brand h1{font-family:"Brush Script MT","Segoe Script",Georgia,serif!important;font-size:clamp(32px,6.6vw,66px)!important;font-weight:800!important;font-style:italic!important;line-height:1.02!important;letter-spacing:-.045em!important;color:#fffaf0!important;text-shadow:0 3px 4px #170b03,0 0 12px #0009!important;white-space:nowrap!important}
-.header .brand h1 span{color:#f4b91e!important}
-.header .brand p{margin:4px auto 0!important;font-family:"Brush Script MT","Segoe Script",Georgia,serif!important;font-size:clamp(19px,3.8vw,38px)!important;line-height:1.08!important;color:#fff8e9!important;font-style:italic!important;text-shadow:0 2px 5px #140a03!important}
+.header .brand h1{
+ margin:0!important;
+ font-family:"Brush Script MT","Segoe Script",Georgia,serif!important;
+ font-size:clamp(28px,7vw,56px)!important;
+ font-weight:800!important;
+ font-style:italic!important;
+ line-height:1.05!important;
+ color:#fffaf0!important;
+ text-shadow:0 3px 5px #170b03,0 0 12px #000b!important;
+ white-space:nowrap!important;
+}
+.header .brand h1 span{color:#f7bd20!important}
+.header .brand p{
+ margin:4px auto 0!important;
+ font-family:"Brush Script MT","Segoe Script",Georgia,serif!important;
+ font-size:clamp(16px,4vw,28px)!important;
+ line-height:1.05!important;
+ color:#fff8e9!important;
+ font-weight:700!important;
+ font-style:italic!important;
+ text-shadow:0 2px 5px #140a03!important;
+}
+.header .menu{display:none!important}
+
+</style></head><body>
+<main class="shell">
+<header class="header"><div class="brand"><div class="logo">🍺</div><div><h1>Check das <span>Bier</span></h1><p>Brauerei-Finder</p></div></div><button class="menu" id="themeBtn" aria-label="Darstellung wechseln">☾</button></header>
+<section class="search" id="search">
+<div class="eyebrow">🍻 DEIN BIER-ATLAS</div><h2>Entdecke Brauereien in ganz Deutschland!</h2>
+<div class="inputrow"><input id="place" type="search" placeholder="Ort oder Postleitzahl eingeben …" autocomplete="off"><button id="placeBtn" aria-label="Suchen">➜</button></div>
+<div class="hint">z. B. Celle · Goslar · Bamberg</div>
+<div class="controls"><div class="control"><small>◉ Suchradius</small><strong><span id="radiusVal">50</span> km</strong></div><button class="gps" id="gpsBtn">➤ In meiner Nähe</button></div>
+<input class="range" id="radius" type="range" min="5" max="100" step="5" value="50"><div class="rangeLabels"><span>5 km</span><span>100 km</span></div>
+<div class="filters"><select id="state"><option value="all">🇩🇪 Bundesland</option><option>Niedersachsen</option><option>Schleswig-Holstein</option><option>Hamburg</option><option>Bremen</option><option>Nordrhein-Westfalen</option><option>Hessen</option><option>Thüringen</option><option>Sachsen-Anhalt</option><option>Sachsen</option><option>Brandenburg</option><option>Berlin</option><option>Mecklenburg-Vorpommern</option><option>Bayern</option><option>Baden-Württemberg</option><option>Rheinland-Pfalz</option><option>Saarland</option></select></div>
+<button class="primary" id="searchBtn">🔍 Brauereien suchen</button>
+
+</section>
+<div class="status" id="status">Gib einen Ort ein oder nutze deinen Standort. Die Suche lädt nur den gewählten Umkreis.</div>
+<div class="workspace" id="workspace">
+<section class="panel mapPanel"><div class="maphead"><div><div class="eyebrow">🍺 DEUTSCHLANDWEIT</div><h2>Brauerei-Karte</h2></div><span class="pill" id="mapCount">🍺 Alle Brauereien</span></div><div id="map"></div><div class="legend"><span><i class="dot" style="background:#25805b"></i>Brauerei mit Ausschank laut Datenquelle</span><span>★ Favorit</span></div></section>
+<section class="panel listPanel"><div class="resulthead"><div><div class="eyebrow">ERGEBNISSE</div><h2>Gefundene Brauereien</h2></div><span class="pill" id="count">0 Treffer</span></div><div class="results" id="results"><div class="empty">Noch keine Suche durchgeführt.</div></div></section>
+</div>
+<section class="panel hidden" id="visitedPanel">
+ <div class="resulthead"><div><div class="eyebrow">DEINE BIER-CHRONIK</div><h2>Bereits besuchte Brauereien</h2></div><span class="pill" id="visitedCount">0 besucht</span></div>
+ <div id="visitedRows" class="chronicle-list"><div class="empty">Noch keine Brauerei als besucht markiert.</div></div>
+</section>
+<section class="panel hidden" id="stateProgressPanel">
+ <div class="resulthead"><div><div class="eyebrow">DEINE BUNDESLAND-CHRONIK</div><h2>Fortschritt nach Bundesland</h2></div></div>
+ <div id="stateProgressContent"><div class="empty">Lade deine Bundesländer …</div></div>
+ <p class="state-note">Der Prozentwert bezieht sich auf die Brauereien dieses Bundeslands, die aktuell in der App-Datenbank enthalten sind. Die Datenbank ist nicht vollständig amtlich erfasst.</p>
+</section>
+<div class="notice hidden" id="notice"><b>ℹ️ Gut zu wissen:</b> Die Karte zeigt nur Einträge der Typen Mikro-, Nano-, Regional-, Großbrauerei, Brewpub oder Taproom. Bars ohne Brauanlage, Cideries, Flaschenläden, Lohnbrauereien, Planungsprojekte und geschlossene Betriebe werden ausgeschlossen. Gästeverkauf/Ausschank bitte vor dem Besuch prüfen. Die Daten sind nicht amtlich vollständig. Ortssuche: OpenStreetMap/Nominatim. Kartendaten © OpenStreetMap-Mitwirkende.</div>
+<nav class="footer"><button class="active" id="homeBtn"><span class="navicon">🏠</span>Karte</button><button id="favsBtn"><span class="navicon">♡</span>Favoriten</button><button id="visitedBtn"><span class="navicon">✓</span>Besucht</button><button id="statesBtn"><span class="navicon">🇩🇪</span>Länder</button></nav>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id), states=['Baden-Württemberg','Bayern','Berlin','Brandenburg','Bremen','Hamburg','Hessen','Mecklenburg-Vorpommern','Niedersachsen','Nordrhein-Westfalen','Rheinland-Pfalz','Saarland','Sachsen','Sachsen-Anhalt','Schleswig-Holstein','Thüringen'];
+let map,markers=L.layerGroup(),center=null,all=[],database=[],databaseReady=null,suggestTimer=null,suggestAbort=null,suggestItems=[],favorites=JSON.parse(localStorage.getItem('beer-favs-v2')||'[]'),visited=JSON.parse(localStorage.getItem('beer-visited-v1')||'[]'),ratings=JSON.parse(localStorage.getItem('beer-ratings-v1')||'{}'),showFavs=false,busy=false;
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function status(s){$('status').textContent=s}
+function initMap(){map=L.map('map',{zoomControl:true,preferCanvas:true}).setView([51.1,10.45],6);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{subdomains:'abc',maxZoom:19,updateWhenIdle:true,keepBuffer:3,attribution:'© OpenStreetMap-Mitwirkende'}).addTo(map);markers.addTo(map)}
+function stateOf(r){
+ const raw=[r.state,r.state_province,r.address,r.city].filter(Boolean).join(' ').toLowerCase();
+ const aliases={
+  'Baden-Württemberg':['baden-württemberg','baden-wuerttemberg'],
+  'Bayern':['bayern','bavaria'],
+  'Berlin':['berlin'],
+  'Brandenburg':['brandenburg'],
+  'Bremen':['bremen'],
+  'Hamburg':['hamburg'],
+  'Hessen':['hessen','hesse'],
+  'Mecklenburg-Vorpommern':['mecklenburg-vorpommern'],
+  'Niedersachsen':['niedersachsen','lower saxony'],
+  'Nordrhein-Westfalen':['nordrhein-westfalen','north rhine-westphalia'],
+  'Rheinland-Pfalz':['rheinland-pfalz','rhineland-palatinate'],
+  'Saarland':['saarland'],
+  'Sachsen':['sachsen','saxony'],
+  'Sachsen-Anhalt':['sachsen-anhalt','saxony-anhalt'],
+  'Schleswig-Holstein':['schleswig-holstein'],
+  'Thüringen':['thüringen','thueringen','thuringia']
+ };
+ for(const name of states){if(aliases[name]?.some(a=>raw.includes(a)))return name}
+ return '';
+}
+
+function dist(a,b,c,d){const R=6371,p=Math.PI/180,x=(c-a)*p,y=(d-b)*p;return 2*R*Math.asin(Math.sqrt(Math.sin(x/2)**2+Math.cos(a*p)*Math.cos(c*p)*Math.sin(y/2)**2))}
+function render(){if(!map)return;markers.clearLayers();if(center)L.circle([center.lat,center.lon],{radius:(+$('radius').value)*1000,color:'#176044',weight:2,fill:false,dashArray:'6 6'}).addTo(markers);let rows=all.filter(r=>r.kind==='pub'&&($('state').value==='all'||stateOf(r)===$('state').value)&&(!showFavs||favorites.includes(r.id)));rows.sort((a,b)=>(a.distance??Infinity)-(b.distance??Infinity));$('results').innerHTML='';
+if(!rows.length)$('results').innerHTML='<div class="empty">'+(showFavs?'Noch keine Favoriten gespeichert.':'Keine Treffer mit diesen Filtern. Suche in einem größeren Umkreis.')+'</div>';
+rows.forEach(r=>{const color=r.kind==='pub'?'#25805b':'#d39a37',m=L.marker([r.lat,r.lon],{icon:L.divIcon({className:'',html:'<div class="brewery-pin '+(favorites.includes(r.id)?'is-favorite ':'')+(visited.includes(r.id)?'is-visited ':'')+(favorites.includes(r.id)&&visited.includes(r.id)?'is-both':'')+'"><span class="beer-symbol" role="img" aria-label="Bierglas">🍺</span>'+(visited.includes(r.id)?'<span class="pin-check" aria-label="Besucht">✓</span>':'')+'</div>',iconSize:[36,46],iconAnchor:[18,44],popupAnchor:[0,-34]})}).addTo(markers);const nav='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(r.address||r.name);const popup=document.createElement('div');popup.className='brewery-popup';const title=document.createElement('strong');title.textContent=r.name;const address=document.createElement('div');address.textContent=r.address||r.city||'Adresse nicht hinterlegt';const service=document.createElement('div');service.textContent=r.service||'';const note=document.createElement('div');note.textContent=r.status||'';[title,address,service,note].forEach(x=>popup.appendChild(x));const pr=document.createElement('div');pr.className='popup-rating';const pl=document.createElement('div');pl.textContent='Deine Bewertung · '+(ratings[r.id]?ratings[r.id]+' von 5':'noch nicht bewertet');pr.appendChild(pl);const pb=document.createElement('div');for(let n=1;n<=5;n++){const x=document.createElement('button');x.type='button';x.textContent='🍺';x.setAttribute('aria-label',n+' von 5 Bierkrügen');if(n<=(ratings[r.id]||0))x.classList.add('selected');x.onclick=()=>{ratings[r.id]=n;localStorage.setItem('beer-ratings-v1',JSON.stringify(ratings));render()};pb.appendChild(x)}pr.appendChild(pb);popup.appendChild(pr);const popupActions=document.createElement('div');popupActions.className='popup-actions';const favBtn=document.createElement('button');favBtn.type='button';favBtn.className='popup-favorite';favBtn.textContent=favorites.includes(r.id)?'★ Favorit':'☆ Favorisieren';favBtn.onclick=()=>{favorites=favorites.includes(r.id)?favorites.filter(x=>x!==r.id):favorites.concat(r.id);localStorage.setItem('beer-favs-v2',JSON.stringify(favorites));favBtn.textContent=favorites.includes(r.id)?'★ Favorit':'☆ Favorisieren';render()};const visitBtn=document.createElement('button');visitBtn.type='button';visitBtn.className='popup-visited';visitBtn.textContent=visited.includes(r.id)?'✓ Besucht':'Als besucht markieren';visitBtn.onclick=()=>{visited=visited.includes(r.id)?visited.filter(x=>x!==r.id):visited.concat(r.id);localStorage.setItem('beer-visited-v1',JSON.stringify(visited));visitBtn.textContent=visited.includes(r.id)?'✓ Besucht':'Als besucht markieren';render()};const routeLink=document.createElement('a');routeLink.href=nav;routeLink.target='_blank';routeLink.rel='noopener';routeLink.textContent='Route';if(r.website){const websiteLink=document.createElement('a');websiteLink.href=r.website;websiteLink.target='_blank';websiteLink.rel='noopener';websiteLink.textContent='Webseite';popupActions.append(favBtn,visitBtn,routeLink,websiteLink)}else{popupActions.append(favBtn,visitBtn,routeLink)}popup.appendChild(popupActions);m.bindPopup(popup);const el=document.createElement('article');el.className='item';el.innerHTML='<div class="beer"><span class="beer-symbol" role="img" aria-label="Bierglas">🍺</span></div><div class="main"><div class="name">'+esc(r.name)+'</div><div class="meta">'+esc(r.address||r.city||'Adresse nicht hinterlegt')+(r.distance!=null?' · '+r.distance.toFixed(1).replace('.',',')+' km':'')+(r.positionAccuracy==='approximate'?' · Kartenpunkt ungefähr':'')+'</div><div class="meta">'+esc(r.service||'')+' · '+esc(r.status||'')+'</div><span class="tag '+(r.kind==='check'?'check':'')+'">'+(r.kind==='pub'?'Brauereigasthaus laut Datenbank':'Vor Besuch prüfen')+'</span><div class="actions"><button type="button" class="show">Auf Karte</button><button type="button" class="visit '+(visited.includes(r.id)?'visited':'')+'">'+(visited.includes(r.id)?'✓ Besucht':'✓ Als besucht markieren')+'</button><a target="_blank" rel="noopener" href="'+nav+'">Route</a>'+(r.website?'<a target="_blank" rel="noopener" href="'+esc(r.website)+'">Website</a>':'')+'</div></div><button class="fav" aria-label="Favorit speichern">'+(favorites.includes(r.id)?'★':'☆')+'</button>';const rw=document.createElement('div');rw.className='rating';const rl=document.createElement('span');rl.className='rating-label';rl.textContent=ratings[r.id]?'Deine Bewertung:':'Bewerten:';rw.appendChild(rl);for(let n=1;n<=5;n++){const x=document.createElement('button');x.type='button';x.textContent='🍺';x.setAttribute('aria-label',n+' von 5 Bierkrügen');if(n<=(ratings[r.id]||0))x.classList.add('selected');x.onclick=()=>{ratings[r.id]=n;localStorage.setItem('beer-ratings-v1',JSON.stringify(ratings));render()};rw.appendChild(x)}el.querySelector('.main').insertBefore(rw,el.querySelector('.actions'));el.querySelector('.show').onclick=()=>{map.setView([r.lat,r.lon],15);m.openPopup();$('map').scrollIntoView({behavior:'smooth',block:'start'})};el.querySelector('.visit').onclick=()=>{visited=visited.includes(r.id)?visited.filter(x=>x!==r.id):visited.concat(r.id);localStorage.setItem('beer-visited-v1',JSON.stringify(visited));render()};el.querySelector('.fav').onclick=()=>{favorites=favorites.includes(r.id)?favorites.filter(x=>x!==r.id):favorites.concat(r.id);localStorage.setItem('beer-favs-v2',JSON.stringify(favorites));render()};$('results').append(el)});
+$('count').textContent=rows.length+' Treffer'}
+const placeInput=$('place');const suggestionBox=document.createElement('div');suggestionBox.className='place-suggestions';suggestionBox.setAttribute('role','listbox');placeInput.parentElement.appendChild(suggestionBox);
+function closeSuggestions(){suggestionBox.classList.remove('open');suggestionBox.innerHTML='';suggestItems=[]}
+async function suggestPlaces(q){if(suggestAbort)suggestAbort.abort();suggestAbort=new AbortController();try{const url='https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&countrycodes=de&q='+encodeURIComponent(q);const res=await fetch(url,{signal:suggestAbort.signal,headers:{'Accept-Language':'de','Accept':'application/json'}});if(!res.ok)throw Error('Ortssuche nicht verfügbar');const data=await res.json();if(placeInput.value.trim()!==q)return;suggestItems=(Array.isArray(data)?data:[]).filter(x=>Number.isFinite(Number(x.lat))&&Number.isFinite(Number(x.lon)));suggestionBox.innerHTML='';suggestItems.forEach((item,index)=>{const b=document.createElement('button');b.type='button';b.className='place-suggestion';b.setAttribute('role','option');const name=item.name||item.address?.city||item.address?.town||item.address?.village||q;b.innerHTML='<strong>'+esc(name)+'</strong><small>'+esc(item.display_name||'Deutschland')+'</small>';b.addEventListener('click',()=>{const selected=suggestItems[index];const label=selected.name||selected.display_name||q;placeInput.value=label;closeSuggestions();searchAt({lat:Number(selected.lat),lon:Number(selected.lon)},label)});suggestionBox.appendChild(b)});if(suggestItems.length)suggestionBox.classList.add('open');else closeSuggestions()}catch(e){if(e.name!=='AbortError')console.warn('Ort-Vorschläge nicht verfügbar',e)}}
+placeInput.addEventListener('input',()=>{const q=placeInput.value.trim();if(suggestTimer)clearTimeout(suggestTimer);if(q.length<3){closeSuggestions();return}suggestTimer=setTimeout(()=>suggestPlaces(q),700)});
+placeInput.addEventListener('focus',()=>{if(suggestItems.length)suggestionBox.classList.add('open')});
+document.addEventListener('click',e=>{if(!placeInput.parentElement.contains(e.target))closeSuggestions()});
+async function geocode(q){
+ const url='https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&countrycodes=de&q='+encodeURIComponent(q);
+ const res=await fetch(url,{headers:{'Accept-Language':'de','Accept':'application/json'}});
+ if(!res.ok)throw Error(res.status===429?'Die Ortssuche ist gerade ausgelastet. Bitte warte kurz und versuche es erneut.':'Ortssuche nicht erreichbar (HTTP '+res.status+').');
+ const data=await res.json();
+ if(!Array.isArray(data)||!data.length)throw Error('Ort oder Postleitzahl in Deutschland nicht gefunden. Bitte genauer eingeben.');
+ const best=data.find(x=>x.type==='city'||x.type==='town'||x.type==='village'||x.type==='municipality'||x.type==='postcode')||data[0];
+ const lat=Number(best.lat),lon=Number(best.lon);
+ if(!Number.isFinite(lat)||!Number.isFinite(lon))throw Error('Für diesen Ort wurden keine gültigen Koordinaten gefunden.');
+ return {lat,lon,label:best.display_name||q};
+}
+
+async function loadDatabase(){
+ if(!databaseReady)databaseReady=(async()=>{
+  let local=[];
+  try{const r=await fetch('./data/brauereien-celle.json');if(r.ok){const j=await r.json();local=Array.isArray(j.breweries)?j.breweries:[]}}catch(e){console.warn('Lokale Ergänzungen nicht geladen',e)}
+  let national=[];
+  const cacheKey='check-bier-national-v3';
+  try{const cached=JSON.parse(localStorage.getItem(cacheKey)||'null');if(Array.isArray(cached)&&cached.length>100)national=cached}catch(e){console.warn('Lokaler Datenbank-Cache ungültig',e)}
+  if(!national.length){
+   status('Lade deutschlandweite Brauereidaten …');
+   const pages=Array.from({length:8},(_,i)=>i+1);
+   const settled=await Promise.allSettled(pages.map(async page=>{
+    const url='https://api.openbrewerydb.org/v1/breweries?by_country=Germany&per_page=200&page='+page;
+    const res=await fetch(url,{headers:{'Accept':'application/json'}});
+    if(!res.ok)throw Error('API-Seite '+page+' antwortet mit HTTP '+res.status);
+    const json=await res.json();
+    if(!Array.isArray(json))throw Error('API-Seite '+page+' lieferte keine Ergebnisliste');
+    return json;
+   }));
+   const successful=settled.filter(x=>x.status==='fulfilled').flatMap(x=>x.value);
+   const failed=settled.filter(x=>x.status==='rejected');
+   national=successful.filter(x=>['micro','nano','regional','brewpub','large','taproom'].includes(String(x.brewery_type||'').toLowerCase())&&x.name&&x.latitude!==null&&x.latitude!==undefined&&x.longitude!==null&&x.longitude!==undefined&&Number.isFinite(Number(x.latitude))&&Number.isFinite(Number(x.longitude))&&Number(x.latitude)>=47&&Number(x.latitude)<=56&&Number(x.longitude)>=5&&Number(x.longitude)<=16).map(x=>({
+    id:'obdb-'+x.id,name:x.name,
+    address:[x.street||x.address_1,x.postal_code,x.city].filter(Boolean).join(', '),
+    city:x.city||'',lat:Number(x.latitude),lon:Number(x.longitude),
+    kind:['brewpub','taproom'].includes(String(x.brewery_type||'').toLowerCase())?'pub':'check',
+    breweryType:String(x.brewery_type||'').toLowerCase(),
+    service:({brewpub:'Brauereigasthaus mit eigener Brauanlage',taproom:'Brauerei mit Taproom',micro:'Mikrobrauerei',nano:'Nanobrauerei',regional:'Regionalbrauerei',large:'Großbrauerei'})[String(x.brewery_type||'').toLowerCase()]||'Bierbrauerei',
+    status:['brewpub','taproom'].includes(String(x.brewery_type||'').toLowerCase())?'Eigene Brauanlage laut Datenbank; Öffnungszeiten und Verkauf bitte prüfen':'Als Bierbrauerei typisiert; Gästeverkauf/Ausschank vor Besuch prüfen',
+    website:x.website_url||'',source:'https://www.openbrewerydb.org/breweries/Germany',
+    positionAccuracy:'address',state:x.state_province||x.state||''
+   }));
+   if(!national.length)throw Error('Die deutschlandweite Datenquelle hat keine verwertbaren Standorte geliefert.');
+   if(failed.length)console.warn(failed.length+' API-Seiten konnten nicht geladen werden');
+   try{localStorage.setItem(cacheKey,JSON.stringify(national))}catch(e){console.warn('Datenbank konnte nicht im Gerätespeicher gesichert werden',e)}
+  }
+  const merged=new Map();
+  [...national,...local].filter(x=>!(/bunthaus/i.test(String(x?.name||''))||/moorwerder hauptdeich\s*33/i.test(String(x?.address||'')))).forEach(x=>{if(x&&x.name&&Number.isFinite(Number(x.lat))&&Number.isFinite(Number(x.lon)))merged.set((x.name+'|'+(x.city||'')).toLowerCase(),{...x,lat:Number(x.lat),lon:Number(x.lon)})});
+  database=[...merged.values()];
+  if(!database.length)throw Error('Es sind keine Brauereistandorte verfügbar.');
+  return database;
+ })();
+ try{return await databaseReady}catch(e){databaseReady=null;throw e}
+}
+
+async function searchAt(c,label){if(busy)return;busy=true;$('searchBtn').disabled=true;center=c;showFavs=false;const radius=+$('radius').value;status('Lade lokale Brauereidatenbank …');try{await loadDatabase()}catch(e){status('Die lokale Datenbank konnte nicht geladen werden. Bitte App neu laden.');busy=false;$('searchBtn').disabled=false;return}
+map.setView([c.lat,c.lon],Math.max(8,Math.min(13,Math.round(13-Math.log2(radius/5)))));
+all=database.map(r=>({...r,distance:dist(c.lat,c.lon,r.lat,r.lon)})).filter(r=>r.kind==='pub'&&r.distance<=radius).sort((a,b)=>a.distance-b.distance);
+render();$('map').scrollIntoView({behavior:'smooth',block:'start'});status(all.length+' Brauereien mit Ausschank-Typ im Umkreis von '+radius+' km um '+label+'. Die Datenbank-Typisierung ist kein tagesaktueller Öffnungszeiten-Nachweis.');if(all.length){const bounds=L.latLngBounds(all.map(x=>[x.lat,x.lon]).concat([[c.lat,c.lon]]));map.fitBounds(bounds.pad(.12),{maxZoom:12})}else status('In der lokalen Datenbank sind im Umkreis von '+radius+' km um '+label+' keine Einträge hinterlegt.');busy=false;$('searchBtn').disabled=false}
+async function searchPlace(){const q=$('place').value.trim();if(!q){status('Bitte zuerst einen Ort oder eine Postleitzahl eingeben.');return}status('Suche Ort …');try{const c=await geocode(q);await searchAt(c,q)}catch(e){status(e.message)}}
+async function searchState(){const selected=$('state').value;if(selected==='all')return;if(busy)return;busy=true;$('searchBtn').disabled=true;center=null;showFavs=false;status('Lade Brauereien für '+selected+' …');try{await loadDatabase();all=database.map(r=>({...r,distance:null}));const rows=all.filter(r=>r.kind==='pub'&&stateOf(r)===selected);render();const points=rows.filter(r=>Number.isFinite(r.lat)&&Number.isFinite(r.lon)).map(r=>[r.lat,r.lon]);if(points.length){const bounds=L.latLngBounds(points);map.fitBounds(bounds.pad(.12),{maxZoom:8});status(rows.length+' Brauereien mit Ausschank-Typ in '+selected+'.')}else{status('Für '+selected+' wurden in den verfügbaren Daten keine passenden Standorte gefunden.');map.setView([51.1,10.45],6)}$('map').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){status('Die Brauereidaten für '+selected+' konnten nicht geladen werden. Bitte erneut versuchen.')}finally{busy=false;$('searchBtn').disabled=false}}
+$('radius').oninput=()=>$('radiusVal').textContent=$('radius').value;
+$('placeBtn').onclick=()=>{closeSuggestions();searchPlace()};$('place').addEventListener('keydown',e=>{if(e.key==='Escape')closeSuggestions();if(e.key==='Enter'){e.preventDefault();closeSuggestions();searchPlace()}});$('searchBtn').onclick=()=>{if($('state').value!=='all')searchState();else if(center)searchAt(center,$('place').value.trim()||'dem gewählten Standort');else searchPlace()};
+$('gpsBtn').onclick=()=>{if(!navigator.geolocation){status('Standort wird von diesem Gerät nicht unterstützt.');return}status('Standort wird ermittelt …');navigator.geolocation.getCurrentPosition(p=>searchAt({lat:p.coords.latitude,lon:p.coords.longitude},'deinem Standort'),()=>status('Standortzugriff nicht möglich. Bitte Ort oder PLZ eingeben.'),{enableHighAccuracy:false,timeout:12000})};
+$('state').onchange=()=>{if($('state').value==='all'){if(!center)showGermany();else render()}else searchState()};
+$('themeBtn').onclick=()=>{document.body.classList.toggle('dark');localStorage.setItem('beer-dark',document.body.classList.contains('dark')?'1':'0');$('themeBtn').textContent=document.body.classList.contains('dark')?'☀':'☾'};
+if(localStorage.getItem('beer-dark')==='1'){document.body.classList.add('dark');$('themeBtn').textContent='☀'}
+
+$('homeBtn').onclick=()=>{window.scrollTo({top:0,behavior:'smooth'});$('visitedPanel').classList.add('hidden');$('stateProgressPanel').classList.add('hidden');$('workspace').classList.remove('hidden');$('search').classList.remove('hidden');$('status').classList.remove('hidden');showFavs=false;render();document.querySelectorAll('.footer button').forEach(x=>x.classList.remove('active'));$('homeBtn').classList.add('active')};
+$('favsBtn').onclick=()=>{$('visitedPanel').classList.add('hidden');$('workspace').classList.remove('hidden');$('search').classList.remove('hidden');$('status').classList.remove('hidden');showFavs=true;render();$('results').scrollIntoView({behavior:'smooth'});document.querySelectorAll('.footer button').forEach(x=>x.classList.remove('active'));$('favsBtn').classList.add('active')};
+
+function showStateProgress(){
+ showFavs=false;
+ $('visitedPanel').classList.add('hidden');
+ $('stateProgressPanel').classList.remove('hidden');
+ $('workspace').classList.add('hidden');$('search').classList.add('hidden');$('status').classList.add('hidden');$('notice').classList.add('hidden');
+ document.querySelectorAll('.footer button').forEach(x=>x.classList.remove('active'));
+ $('statesBtn').classList.add('active');
+ $('stateProgressContent').innerHTML='<div class="empty">Lade Bundesländer und Fortschritt …</div>';
+ loadDatabase().then(()=>{
+  const content=$('stateProgressContent');content.innerHTML='<div class="state-progress-wrap"><div class="state-progress-grid" id="stateCards"></div></div>';
+  const grid=$('stateCards');
+  states.forEach(name=>{
+   const total=database.filter(r=>stateOf(r)===name).length;
+   const done=database.filter(r=>stateOf(r)===name&&visited.includes(r.id)).length;
+   const pct=total?Math.round(done/total*100):0;
+   const b=document.createElement('button');b.type='button';b.className='state-card';
+   b.innerHTML='<strong>'+esc(name)+'</strong><small>'+done+' von '+total+' besucht · '+pct+'%</small><div class="progress-track"><div class="progress-fill" style="width:'+pct+'%"></div></div>';
+   b.onclick=()=>showStateDetail(name);grid.appendChild(b);
+  });
+ }).catch(()=>{$('stateProgressContent').innerHTML='<div class="empty">Die Bundesländer-Übersicht konnte nicht geladen werden. Bitte erneut versuchen.</div>'});
+}
+function showStateDetail(name){
+ const rows=database.filter(r=>stateOf(r)===name);
+ const done=rows.filter(r=>visited.includes(r.id)).sort((a,b)=>a.name.localeCompare(b.name,'de'));
+ const total=rows.length,pct=total?Math.round(done.length/total*100):0;
+ const content=$('stateProgressContent');content.innerHTML='';
+ const wrap=document.createElement('div');wrap.className='state-detail';
+ const back=document.createElement('button');back.className='state-back';back.textContent='← Alle Bundesländer';back.onclick=showStateProgress;
+ const h=document.createElement('h3');h.textContent=name;
+ const summary=document.createElement('div');summary.textContent=done.length+' von '+total+' Brauereien besucht · '+pct+'%';
+ const track=document.createElement('div');track.className='progress-track';const fill=document.createElement('div');fill.className='progress-fill';fill.style.width=pct+'%';track.appendChild(fill);
+ const list=document.createElement('div');list.className='state-visited-list';
+ if(!done.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='In diesem Bundesland hast du noch keine Brauerei als besucht markiert.';list.appendChild(empty)}
+ done.forEach(r=>{const item=document.createElement('div');item.className='state-visited-item';const title=document.createElement('strong');title.textContent=r.name;const meta=document.createElement('small');meta.textContent=r.address||r.city||'Adresse nicht hinterlegt';item.append(title,meta);list.appendChild(item)});
+ wrap.append(back,h,summary,track,list);content.appendChild(wrap);
+}
+
+async function showVisited(){
+ showFavs=false;
+ $('visitedPanel').classList.remove('hidden');
+ $('stateProgressPanel').classList.add('hidden');
+ $('workspace').classList.add('hidden');
+ $('search').classList.add('hidden');
+ $('status').classList.add('hidden');
+ $('notice').classList.add('hidden');
+ document.querySelectorAll('.footer button').forEach(x=>x.classList.remove('active'));
+ $('visitedBtn').classList.add('active');
+ $('visitedRows').innerHTML='<div class="empty">Lade deine Besuchsliste …</div>';
+ try{
+  await loadDatabase();
+  const rows=database.filter(r=>visited.includes(r.id)).sort((a,b)=>a.name.localeCompare(b.name,'de'));
+  $('visitedCount').textContent=rows.length+' besucht';
+  $('visitedRows').innerHTML='';
+  if(!rows.length){$('visitedRows').innerHTML='<div class="empty">Noch keine Brauerei als besucht markiert. Markiere Brauereien in der Ergebnisliste oder direkt auf der Karte.</div>';return}
+  rows.forEach(r=>{
+   const card=document.createElement('article');card.className='chronicle-card';
+   const head=document.createElement('div');head.className='chronicle-card-head';
+   const info=document.createElement('div');info.className='chronicle-info';
+   const name=document.createElement('div');name.className='name';name.textContent=r.name;
+   const address=document.createElement('div');address.className='meta';address.textContent=r.address||r.city||'Keine Adresse hinterlegt';
+   info.append(name,address);
+   const badge=document.createElement('span');badge.className='chronicle-visited';badge.textContent='✓ Besucht';
+   head.append(info,badge);
+   const ratingArea=document.createElement('div');ratingArea.className='chronicle-rating-area';
+   const label=document.createElement('div');label.className='chronicle-rating-label';label.textContent='Deine Bewertung';
+   const controls=document.createElement('div');controls.className='chronicle-rating-controls';
+   const current=Number(ratings[r.id]||0);
+   const score=document.createElement('span');score.className='chronicle-score';score.textContent=current?current+' von 5 Bierkrügen':'Noch nicht bewertet';
+   for(let n=1;n<=5;n++){
+    const rateBtn=document.createElement('button');rateBtn.type='button';rateBtn.className='chronicle-mug'+(n<=current?' selected':'');rateBtn.textContent='🍺';rateBtn.setAttribute('aria-label',n+' von 5 Bierkrügen bewerten');rateBtn.title=n+' von 5 Bierkrügen';
+    rateBtn.addEventListener('click',()=>{
+     ratings[r.id]=n;
+     try{localStorage.setItem('beer-ratings-v1',JSON.stringify(ratings))}catch(e){status('Bewertung konnte auf diesem Gerät nicht gespeichert werden.')}
+     showVisited();
+    });
+    controls.appendChild(rateBtn);
+   }
+   ratingArea.append(label,controls,score);
+   const actions=document.createElement('div');actions.className='chronicle-actions';
+   const route=document.createElement('a');route.href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(r.address||r.name);route.target='_blank';route.rel='noopener';route.textContent='Route';
+   const remove=document.createElement('button');remove.type='button';remove.textContent='Aus Chronik entfernen';remove.addEventListener('click',()=>{visited=visited.filter(id=>id!==r.id);localStorage.setItem('beer-visited-v1',JSON.stringify(visited));showVisited()});
+   actions.append(route,remove);
+   card.append(head,ratingArea,actions);$('visitedRows').appendChild(card);
+  });
+ }catch(e){$('visitedRows').innerHTML='<div class="empty">Die Besuchsliste konnte nicht geladen werden. Bitte erneut versuchen.</div>'}
+}
+$('visitedBtn').onclick=showVisited;
+$('statesBtn').onclick=showStateProgress;
+
+
+async function showGermany(){status('Lade alle Brauereien in Deutschland …');try{await loadDatabase();center=null;all=database.filter(r=>r.kind==='pub').map(r=>({...r,distance:null}));render();if(all.length){const bounds=L.latLngBounds(all.filter(x=>Number.isFinite(x.lat)&&Number.isFinite(x.lon)).map(x=>[x.lat,x.lon]));if(bounds.isValid())map.fitBounds(bounds.pad(.06),{maxZoom:7})}status(all.length+' Brauereien mit Ausschank-Typ deutschlandweit. Kein Ort vorausgewählt. Die Datenbank-Typisierung ist kein tagesaktueller Öffnungszeiten-Nachweis. Gib einen Ort ein oder nutze GPS, wenn du regional suchen möchtest.')}catch(e){status('Deutschlandweite Datenbank konnte nicht geladen werden. Bitte Internetverbindung prüfen und neu laden.')}}
+initMap();all=[];render();status('Karte bereit. Gib einen Ort ein, wähle ein Bundesland oder nutze GPS, um Brauereien anzuzeigen.');if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+})();
+</script></body></html>
