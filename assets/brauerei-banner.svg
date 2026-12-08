@@ -25,4 +25,21 @@
 <g fill="#4c8b32" stroke="#a2ba55" stroke-width="3"><path d="M42 90Q-5 38 10 10Q65 25 42 90Z"/><path d="M55 160Q120 105 145 135Q115 195 55 160Z"/><path d="M20 260Q-20 210 0 180Q58 200 20 260Z"/><path d="M95 48Q65 -10 92 -35Q135 0 95 48Z"/><path d="M126 210Q190 160 210 185Q178 244 126 210Z"/></g>
 <rect y="420" width="1320" height="110" fill="url(#wood)"/><path d="M0 438Q300 420 600 440T1320 438M0 495Q300 478 600 498T1320 495" stroke="#d39a51" stroke-width="6" opacity=".45" fill="none"/>
 <rect width="1320" height="530" fill="url(#grain)" opacity=".7"/>
+
+<!-- Hop cone emblem on the beer mug, matching the reference -->
+<g transform="translate(1145 285)" stroke="#75400d" stroke-width="5" stroke-linejoin="round" fill="#e5a82a">
+ <path d="M0 -43Q-38 -18 -27 17Q-18 49 0 58Q18 49 27 17Q38 -18 0 -43Z"/>
+ <path d="M0 -37L-17 -17L0 -4L17 -17ZM-23 0L-9 13L0 1L9 13L23 0M-18 22L-7 34L0 24L7 34L18 22M-9 42L0 52L9 42" fill="none"/>
+ <path d="M0 -45V-63M-3 -57Q-18 -70 -25 -60M3 -57Q18 -70 25 -60" fill="none"/>
+</g>
+<!-- Title lettering on the wooden sign -->
+<g text-anchor="middle" font-family="cursive" font-style="italic" font-weight="bold" filter="url(#drop)">
+ <text x="460" y="220" font-size="94" fill="#fffaf0">Check das <tspan fill="#f3b51b">Bier</tspan></text>
+ <text x="470" y="292" font-size="56" fill="#fffaf0">Brauerei-Finder</text>
+ <path d="M320 310Q470 330 630 310" fill="none" stroke="#f4b51b" stroke-width="8" stroke-linecap="round"/>
+ <text x="440" y="450" font-size="45" fill="#fffaf0">Entdecke Brauereien</text>
+ <text x="440" y="495" font-size="45" fill="#fffaf0">in ganz Deutschland!</text>
+ <path d="M340 508Q470 525 590 508" fill="none" stroke="#f4b51b" stroke-width="7" stroke-linecap="round"/>
+</g>
+
 </svg>
