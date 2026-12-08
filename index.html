@@ -246,53 +246,16 @@ body.dark .chronicle-mug.selected{background:#57471f!important;border-color:#d6a
 
 
 
-/* Restore the photographic title banner and keep its title text visible */
+/* Match the supplied full-width reference banner */
 .header{
- background-image:url("./assets/check-das-bier-banner-original.jpg")!important;
- background-size:100% 100%!important;
- background-position:center!important;
- aspect-ratio:1320/598!important;
- height:auto!important;
- max-height:none!important;
- min-height:0!important;
- position:relative!important;
- display:block!important;
+ background:#211408 url("./assets/brauerei-banner.svg") center center/100% 100% no-repeat!important;
+ display:block!important;position:relative!important;isolation:isolate!important;overflow:hidden!important;
+ width:calc(100% + 30px)!important;margin:0 -15px 12px!important;padding:0!important;
+ height:clamp(265px,40.15vw,530px)!important;min-height:0!important;max-height:none!important;
+ aspect-ratio:1320/530!important;border:0!important;border-radius:0!important;box-shadow:none!important;
 }
 .header:before,.header:after{display:none!important;content:none!important}
-.header .brand{
- display:block!important;
- position:absolute!important;
- z-index:2!important;
- left:4%!important;
- top:8%!important;
- width:92%!important;
- text-align:center!important;
-}
-.header .logo{display:none!important}
-.header .brand h1{
- margin:0!important;
- font-family:"Brush Script MT","Segoe Script",Georgia,serif!important;
- font-size:clamp(28px,7vw,56px)!important;
- font-weight:800!important;
- font-style:italic!important;
- line-height:1.05!important;
- color:#fffaf0!important;
- text-shadow:0 3px 5px #170b03,0 0 12px #000b!important;
- white-space:nowrap!important;
-}
-.header .brand h1 span{color:#f7bd20!important}
-.header .brand p{
- margin:4px auto 0!important;
- font-family:"Brush Script MT","Segoe Script",Georgia,serif!important;
- font-size:clamp(16px,4vw,28px)!important;
- line-height:1.05!important;
- color:#fff8e9!important;
- font-weight:700!important;
- font-style:italic!important;
- text-shadow:0 2px 5px #140a03!important;
-}
-.header .menu{display:none!important}
-
+.header .brand,.header .menu{display:none!important}
 </style></head><body>
 <main class="shell">
 <header class="header"><div class="brand"><div class="logo">🍺</div><div><h1>Check das <span>Bier</span></h1><p>Brauerei-Finder</p></div></div><button class="menu" id="themeBtn" aria-label="Darstellung wechseln">☾</button></header>
