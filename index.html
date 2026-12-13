@@ -423,7 +423,7 @@ async function searchAt(c,label){
   let nearby=[];
   try{
    const cc=$('country').value==='FR'?'FR':'DE';
-   const q='[out:json][timeout:45];(node(around:50000,'+c.lat+','+c.lon+')["craft"="brewery"];way(around:50000,'+c.lat+','+c.lon+')["craft"="brewery"];relation(around:50000,'+c.lat+','+c.lon+')["craft"="brewery"];node(around:50000,'+c.lat+','+c.lon+')["brewery:taproom"="yes"];way(around:50000,'+c.lat+','+c.lon+')["brewery:taproom"="yes"];relation(around:50000,'+c.lat+','+c.lon+')["brewery:taproom"="yes"];node(around:50000,'+c.lat+','+c.lon+')["amenity"="pub"]["brewery"="yes"];way(around:50000,'+c.lat+','+c.lon+')["amenity"="pub"]["brewery"="yes"];);out center tags;';
+   const q='[out:json][timeout:45];(node(around:50000,'+c.lat+','+c.lon+')["craft"="brewery"];way(around:50000,'+c.lat+','+c.lon+')["craft"="brewery"];relation(around:50000,'+c.lat+','+c.lon+')["craft"="brewery"];node(around:50000,'+c.lat+','+c.lon+')["brewery:taproom"="yes"];way(around:50000,'+c.lat+','+c.lon+')["brewery:taproom"="yes"];relation(around:50000,'+c.lat+','+c.lon+')["brewery:taproom"="yes"];node(around:50000,'+c.lat+','+c.lon+')["amenity"="pub"]["brewery"="yes"];way(around:50000,'+c.lat+','+c.lon+')["amenity"="pub"]["brewery"="yes"];node(around:50000,'+c.lat+','+c.lon+')["amenity"="pub"]["microbrewery"="yes"];way(around:50000,'+c.lat+','+c.lon+')["amenity"="pub"]["microbrewery"="yes"];);out center tags;';
    const response=await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q),{headers:{'Accept':'application/json'}});
    if(!response.ok)throw Error('Overpass HTTP '+response.status);
    const json=await response.json();
@@ -472,7 +472,7 @@ async function searchState(){
     'Normandie':'FR-NOR','Nouvelle-Aquitaine':'FR-NAQ','Occitanie':'FR-OCC',
     'Pays de la Loire':'FR-PDL','Provence-Alpes-Côte d’Azur':'FR-PAC'
    };
-   const serving='(nwr(area.region)["brewery:taproom"="yes"];nwr(area.region)["taproom"="yes"];nwr(area.region)["amenity"="pub"]["brewery"="yes"];nwr(area.region)["amenity"="bar"]["brewery"="yes"];nwr(area.region)["amenity"="restaurant"]["brewery"="yes"];nwr(area.region)["brewery:restaurant"="yes"];);out center tags;';
+   const serving='(nwr(area.region)["brewery:taproom"="yes"];nwr(area.region)["taproom"="yes"];nwr(area.region)["amenity"="pub"]["brewery"="yes"];nwr(area.region)["amenity"="pub"]["microbrewery"="yes"];nwr(area.region)["amenity"="pub"]["brewery"="brewpub"];nwr(area.region)["amenity"="bar"]["brewery"="yes"];nwr(area.region)["amenity"="restaurant"]["brewery"="yes"];nwr(area.region)["brewery:restaurant"="yes"];);out center tags;';
    const code=regionCodes[selected];
    if(code)queries.push('[out:json][timeout:90];area["ISO3166-2"="'+code+'"]->.region;'+serving);
    const names=[selected,...(frAliases[selected]||[])].filter(Boolean);
