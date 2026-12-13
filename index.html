@@ -35,7 +35,7 @@ body.dark .visited-table a,body.dark .visited-table button{background:#213529;co
 
 body.dark{--ink:#e5efe7;--muted:#a6b6aa;--line:#33483a;background:#101c15;color:#e5efe7}body.dark .search,body.dark .panel,body.dark .item,body.dark .footer{background:#1a2a20;border-color:#344a3a}body.dark .brand h1,body.dark .search h2,body.dark .maphead h2,body.dark .resulthead h2{color:#d9eee0}body.dark .inputrow input,body.dark .filters select,body.dark .control,body.dark .actions a,body.dark .actions button{background:#213529;color:#e5efe7;border-color:#405746}body.dark .status{background:#20372a;color:#c6e3cf;border-color:#385640}body.dark .notice{background:#382f1c;color:#e8d7a9;border-color:#64522b}body.dark .meta,body.dark .hint{color:#a5b4a8}
 @media(min-width:900px){.shell{max-width:1200px}.workspace{display:grid;grid-template-columns:1.3fr .9fr;gap:13px;align-items:start}.panel.mapPanel{margin-top:0}.panel.mapPanel #map{height:68vh}.panel.listPanel{margin-top:0;max-height:78vh;overflow:auto}.header,.search{max-width:780px}.header{margin-left:auto;margin-right:auto}}
-@media(max-width:420px){.shell{padding:7px 8px 90px}.brand h1{font-size:25px}.brand p{font-size:10px}.controls{grid-template-columns:1fr 1fr}.inputrow button{padding:0 13px}.filters{grid-template-columns:1fr 1fr}}
+@media(max-width:420px){.shell{padding:7px 8px 90px}.brand h1{font-size:25px}.brand p{font-size:10px}.controls{grid-template-columns:1fr 1fr}.inputrow button{padding:0 13px}.filters{grid-template-columns:1fr}}
 
 /* Wide brewery hero banner, styled after the supplied reference */
 .header{height:clamp(205px,36vw,285px);display:block;position:relative;margin:0 -10px 12px;padding:0;border:0;border-radius:0;background:#35200f url("./assets/brauerei-banner.svg") center center/cover no-repeat;box-shadow:0 8px 22px #100a06aa;overflow:hidden}
@@ -256,6 +256,10 @@ body.dark .chronicle-mug.selected{background:#57471f!important;border-color:#d6a
 }
 .header:before,.header:after{display:none!important;content:none!important}
 .header .brand,.header .menu{display:none!important}
+
+/* Country first, matching region directly below it on every screen */
+.filters{grid-template-columns:minmax(0,1fr)!important}
+.filters select{display:block;width:100%;min-width:0}
 </style></head><body>
 <main class="shell">
 <header class="header"><div class="brand"><div class="logo">🍺</div><div><h1>Check das <span>Bier</span></h1><p>Brauerei-Finder</p></div></div><button class="menu" id="themeBtn" aria-label="Darstellung wechseln">☾</button></header>
