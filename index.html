@@ -454,19 +454,35 @@ async function searchAt(c,label){
 }
 async function searchPlace(){const q=$('place').value.trim();if(!q){status('Bitte zuerst einen Ort oder eine Postleitzahl eingeben.');return}status('Suche Ort …');try{const c=await geocode(q);await searchAt(c,q)}catch(e){status(e.message)}}
 async function searchState(){
- const selected=$('state').value;if(selected==='all')return;if(busy)return;
+ const selected=$('state').value;if(selected==='all'||busy)return;
  busy=true;$('searchBtn').disabled=true;center=null;showFavs=false;
  const country=$('country').value;status('Suche Brauereien direkt in '+selected+' …');
  try{
   try{await loadDatabase()}catch(e){console.warn('Lokale Brauereidaten nicht erreichbar',e)}
   let regional=[];
-  const names=[...new Set([selected,...(country==='FR'?(frAliases[selected]||[]):[])])];
+  const serving='(nwr(area.region)["brewery:taproom"="yes"];nwr(area.region)["taproom"="yes"];nwr(area.region)["amenity"="pub"]["brewery"="yes"];nwr(area.region)["amenity"="bar"]["brewery"="yes"];nwr(area.region)["amenity"="restaurant"]["brewery"="yes"];nwr(area.region)["brewery:restaurant"="yes"];);out center tags;';
   const queries=[];
+  if(country==='FR'){
+   // Resolve the selected French administrative region through Nominatim first,
+   // then query its exact OSM relation area (not an assumed admin_level).
+   const q=encodeURIComponent(selected+' France');
+   const nr=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=8&countrycodes=fr&q='+q,{headers:{'Accept':'application/json','Accept-Language':'fr'}});
+   if(!nr.ok)throw Error('Frankreich-Regionssuche HTTP '+nr.status);
+   const hits=await nr.json();
+   const aliases=(frAliases[selected]||[]).map(x=>x.toLowerCase());
+   const hit=(hits||[]).find(x=>x.osm_type==='relation'&&((x.class==='boundary'&&x.type==='administrative')||(x.type==='administrative'))&&([x.name,x.display_name,x.address?.state].filter(Boolean).join(' ').toLowerCase().includes(selected.toLowerCase())||aliases.some(a=>[x.name,x.display_name,x.address?.state].filter(Boolean).join(' ').toLowerCase().includes(a))));
+   if(hit&&Number.isFinite(Number(hit.osm_id))){
+    const areaId=3600000000+Number(hit.osm_id);
+    queries.push('[out:json][timeout:60];area('+areaId+')->.region;'+serving);
+   }
+  }
+  const names=[...new Set([selected,...(country==='FR'?(frAliases[selected]||[]):[])])];
   for(const regionName of names){
    const name=JSON.stringify(regionName);
-   queries.push('[out:json][timeout:60];rel["boundary"="administrative"]["name"='+name+'];map_to_area->.region;(nwr(area.region)["brewery:taproom"="yes"];nwr(area.region)["taproom"="yes"];nwr(area.region)["amenity"="pub"]["brewery"="yes"];nwr(area.region)["amenity"="bar"]["brewery"="yes"];nwr(area.region)["amenity"="restaurant"]["brewery"="yes"];nwr(area.region)["brewery:restaurant"="yes"];);out center tags;');
-   queries.push('[out:json][timeout:60];area["boundary"="administrative"]["name"='+name+']->.region;(nwr(area.region)["brewery:taproom"="yes"];nwr(area.region)["taproom"="yes"];nwr(area.region)["amenity"="pub"]["brewery"="yes"];nwr(area.region)["amenity"="bar"]["brewery"="yes"];nwr(area.region)["amenity"="restaurant"]["brewery"="yes"];nwr(area.region)["brewery:restaurant"="yes"];);out center tags;');
+   queries.push('[out:json][timeout:60];rel["boundary"="administrative"]["name"='+name+'];map_to_area->.region;'+serving);
+   queries.push('[out:json][timeout:60];area["boundary"="administrative"]["name"='+name+']->.region;'+serving);
   }
+  let lastError=null;
   for(const query of queries){
    for(const endpoint of ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter']){
     try{
@@ -478,27 +494,18 @@ async function searchState(){
       return {id:'osm-region-'+country+'-'+x.type+'-'+x.id,name:t.name||t.brand||'',address:[t['addr:street'],t['addr:postcode'],t['addr:city']||t['addr:town']||t['addr:village']].filter(Boolean).join(', '),city:t['addr:city']||t['addr:town']||t['addr:village']||'',lat:Number(lat),lon:Number(lon),kind:'pub',breweryType:'taproom',service:'Brauerei mit öffentlich angegebenem Ausschank/Taproom',status:'Ausschank-Angabe laut OpenStreetMap; Öffnungszeiten vor Besuch prüfen',website:t.website||t['contact:website']||'',source:'https://www.openstreetmap.org/'+x.type+'/'+x.id,country,state:country==='DE'?selected:'',region:selected};
      }).filter(x=>x.name&&Number.isFinite(x.lat)&&Number.isFinite(x.lon));
      if(regional.length)break;
-    }catch(e){console.warn('Regionale OSM-Abfrage fehlgeschlagen',endpoint,e)}
+    }catch(e){lastError=e;console.warn('Regionale OSM-Abfrage fehlgeschlagen',endpoint,e)}
    }
    if(regional.length)break;
   }
   const local=database.filter(r=>(r.country||'DE')===country&&r.kind==='pub'&&progressRegion(r,country)===selected);
-  const combined=[...local,...regional];
-  const unique=new Map();combined.forEach(r=>unique.set((r.name+'|'+(r.city||'')).toLowerCase(),{...r,distance:null}));
-  all=[...unique.values()];
-  render();
+  const unique=new Map();[...local,...regional].forEach(r=>unique.set((r.name+'|'+(r.city||'')).toLowerCase(),{...r,distance:null}));
+  all=[...unique.values()];render();
   const points=all.filter(r=>Number.isFinite(r.lat)&&Number.isFinite(r.lon)).map(r=>[r.lat,r.lon]);
-  if(points.length){
-   map.fitBounds(L.latLngBounds(points).pad(.12),{maxZoom:9});
-   setTimeout(()=>map.invalidateSize(),150);
-   status(all.length+' Brauereien/Ausschank-Einträge in '+selected+' gefunden.');
-  }else{
-   status('Für '+selected+' wurden keine öffentlich markierten Ausschank-/Taproom-Einträge gefunden. Bitte prüfe die Region oder versuche eine andere.');
-   map.setView(country==='FR'?[46.6,2.4]:[51.1,10.45],6);
-   setTimeout(()=>map.invalidateSize(),150);
-  }
+  if(points.length){map.fitBounds(L.latLngBounds(points).pad(.12),{maxZoom:9});setTimeout(()=>map.invalidateSize(),150);status(all.length+' Brauereien/Ausschank-Einträge in '+selected+' gefunden.')}
+  else{status('Keine Ausschank-Einträge für '+selected+' gefunden. '+(lastError?'Die Kartendatenquelle ist momentan nicht erreichbar.':'In OpenStreetMap sind dort derzeit keine passenden Ausschank-Angaben eingetragen.'));map.setView(country==='FR'?[46.6,2.4]:[51.1,10.45],6);setTimeout(()=>map.invalidateSize(),150)}
   $('map').scrollIntoView({behavior:'smooth',block:'start'});
- }catch(e){console.error(e);all=[];render();status('Die Brauereidaten für '+selected+' konnten nicht geladen werden. Bitte erneut versuchen.')}
+ }catch(e){console.error(e);all=[];render();status('Die Regionssuche ist fehlgeschlagen: '+(e.message||'Bitte erneut versuchen.'))}
  finally{busy=false;$('searchBtn').disabled=false}
 }
 $('radius').oninput=()=>{$('radiusVal').textContent=$('radius').value;if(mapSearchPoint)$('mapPickHint').textContent='Suchpunkt gewählt · Radius: 50 km (Kartensuche)'};
