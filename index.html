@@ -409,10 +409,45 @@ async function loadDatabase(){
  try{return await databaseReady}catch(e){databaseReady=null;throw e}
 }
 
-async function searchAt(c,label){if(busy)return;busy=true;$('searchBtn').disabled=true;center=c;showFavs=false;const radius=+$('radius').value;status('Lade lokale Brauereidatenbank …');try{await loadDatabase()}catch(e){status('Die lokale Datenbank konnte nicht geladen werden. Bitte App neu laden.');busy=false;$('searchBtn').disabled=false;return}
-map.setView([c.lat,c.lon],Math.max(8,Math.min(13,Math.round(13-Math.log2(radius/5)))));
-all=database.map(r=>({...r,distance:dist(c.lat,c.lon,r.lat,r.lon)})).filter(r=>r.kind==='pub'&&(r.country||'DE')===$('country').value&&r.distance<=radius).sort((a,b)=>a.distance-b.distance);
-render();$('map').scrollIntoView({behavior:'smooth',block:'start'});status(all.length+' Brauereien mit Ausschank-Typ im Umkreis von '+radius+' km um '+label+'. Die Datenbank-Typisierung ist kein tagesaktueller Öffnungszeiten-Nachweis.');if(all.length){const bounds=L.latLngBounds(all.map(x=>[x.lat,x.lon]).concat([[c.lat,c.lon]]));map.fitBounds(bounds.pad(.12),{maxZoom:12})}else status('In der lokalen Datenbank sind im Umkreis von '+radius+' km um '+label+' keine Einträge hinterlegt.');busy=false;$('searchBtn').disabled=false}
+async function searchAt(c,label){
+ if(busy)return;
+ busy=true;$('searchBtn').disabled=true;center=c;showFavs=false;
+ const radius=50;
+ $('radius').value='50';$('radiusVal').textContent='50';
+ status('Suche Brauereien direkt im Umkreis von 50 km …');
+ try{
+  await loadDatabase();
+  let nearby=[];
+  try{
+   const cc=$('country').value==='FR'?'FR':'DE';
+   const q='[out:json][timeout:45];(node(around:50000,'+c.lat+','+c.lon+')["craft"="brewery"];way(around:50000,'+c.lat+','+c.lon+')["craft"="brewery"];relation(around:50000,'+c.lat+','+c.lon+')["craft"="brewery"];node(around:50000,'+c.lat+','+c.lon+')["brewery:taproom"="yes"];way(around:50000,'+c.lat+','+c.lon+')["brewery:taproom"="yes"];relation(around:50000,'+c.lat+','+c.lon+')["brewery:taproom"="yes"];node(around:50000,'+c.lat+','+c.lon+')["amenity"="pub"]["brewery"="yes"];way(around:50000,'+c.lat+','+c.lon+')["amenity"="pub"]["brewery"="yes"];);out center tags;';
+   const response=await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q),{headers:{'Accept':'application/json'}});
+   if(!response.ok)throw Error('Overpass HTTP '+response.status);
+   const json=await response.json();
+   nearby=(json.elements||[]).map(x=>{
+    const t=x.tags||{},lat=x.lat??x.center?.lat,lon=x.lon??x.center?.lon;
+    return {id:'osm-'+x.type+'-'+x.id,name:t.name||t.brand||'',address:[t['addr:street'],t['addr:postcode'],t['addr:city']||t['addr:town']||t['addr:village']].filter(Boolean).join(', '),city:t['addr:city']||t['addr:town']||t['addr:village']||'',lat:Number(lat),lon:Number(lon),kind:'pub',breweryType:'taproom',service:'Brauerei-/Ausschank-Eintrag laut OpenStreetMap',status:'Bitte Ausschank und Öffnungszeiten vor Besuch prüfen',website:t.website||t['contact:website']||'',source:'https://www.openstreetmap.org/'+x.type+'/'+x.id,country:cc,state:t['addr:state']||'',region:t['addr:region']||t['addr:state']||''};
+   }).filter(x=>x.name&&Number.isFinite(x.lat)&&Number.isFinite(x.lon)&&dist(c.lat,c.lon,x.lat,x.lon)<=50);
+  }catch(e){console.warn('Direkte Umkreissuche nicht verfügbar; lokale Datenbank wird verwendet',e)}
+  const merged=new Map();
+  [...database,...nearby].forEach(r=>{if(r&&r.name&&Number.isFinite(Number(r.lat))&&Number.isFinite(Number(r.lon))){const key=(r.name+'|'+(r.city||'')).toLowerCase();merged.set(key,{...r,lat:Number(r.lat),lon:Number(r.lon)})}});
+  all=[...merged.values()].map(r=>({...r,distance:dist(c.lat,c.lon,r.lat,r.lon)}))
+   .filter(r=>r.kind==='pub'&&r.distance<=50&&(r.country||'DE')===$('country').value)
+   .sort((a,b)=>a.distance-b.distance);
+  map.setView([c.lat,c.lon],11);
+  render();
+  if(all.length){
+   const bounds=L.latLngBounds(all.map(x=>[x.lat,x.lon]).concat([[c.lat,c.lon]]));
+   map.fitBounds(bounds.pad(.12),{maxZoom:12});
+   status(all.length+' Brauereien im Umkreis von 50 km um '+label+'.');
+  }else{
+   status('Im Umkreis von 50 km um '+label+' wurden in den verfügbaren OpenStreetMap-Daten keine passenden Brauerei-/Ausschank-Einträge gefunden.');
+  }
+  $('map').scrollIntoView({behavior:'smooth',block:'start'});
+ }catch(e){
+  console.error(e);all=[];render();status('Die Brauereisuche ist fehlgeschlagen. Bitte erneut versuchen.');
+ }finally{busy=false;$('searchBtn').disabled=false}
+}
 async function searchPlace(){const q=$('place').value.trim();if(!q){status('Bitte zuerst einen Ort oder eine Postleitzahl eingeben.');return}status('Suche Ort …');try{const c=await geocode(q);await searchAt(c,q)}catch(e){status(e.message)}}
 async function searchState(){const selected=$('state').value;if(selected==='all')return;if(busy)return;busy=true;$('searchBtn').disabled=true;center=null;showFavs=false;status('Lade Brauereien für '+selected+' …');try{await loadDatabase();all=database.map(r=>({...r,distance:null}));const rows=all.filter(r=>r.kind==='pub'&&(r.country||'DE')===$('country').value&&stateOf(r)===selected);render();const points=rows.filter(r=>Number.isFinite(r.lat)&&Number.isFinite(r.lon)).map(r=>[r.lat,r.lon]);if(points.length){const bounds=L.latLngBounds(points);map.fitBounds(bounds.pad(.12),{maxZoom:8});status(rows.length+' Brauereien mit Ausschank-Typ in '+selected+'.')}else{status('Für '+selected+' wurden in den verfügbaren Daten keine passenden Standorte gefunden.');map.setView([51.1,10.45],6)}$('map').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){status('Die Brauereidaten für '+selected+' konnten nicht geladen werden. Bitte erneut versuchen.')}finally{busy=false;$('searchBtn').disabled=false}}
 $('radius').oninput=()=>{$('radiusVal').textContent=$('radius').value;if(mapSearchPoint)$('mapPickHint').textContent='Suchpunkt gewählt · Radius: 50 km (Kartensuche)'};
