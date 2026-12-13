@@ -416,7 +416,6 @@ async function searchAt(c,label){
  $('radius').value='50';$('radiusVal').textContent='50';
  status('Suche Brauereien direkt im Umkreis von 50 km …');
  try{
-  await loadDatabase();
   let nearby=[];
   try{
    const cc=$('country').value==='FR'?'FR':'DE';
@@ -429,6 +428,7 @@ async function searchAt(c,label){
     return {id:'osm-'+x.type+'-'+x.id,name:t.name||t.brand||'',address:[t['addr:street'],t['addr:postcode'],t['addr:city']||t['addr:town']||t['addr:village']].filter(Boolean).join(', '),city:t['addr:city']||t['addr:town']||t['addr:village']||'',lat:Number(lat),lon:Number(lon),kind:'pub',breweryType:'taproom',service:'Brauerei-/Ausschank-Eintrag laut OpenStreetMap',status:'Bitte Ausschank und Öffnungszeiten vor Besuch prüfen',website:t.website||t['contact:website']||'',source:'https://www.openstreetmap.org/'+x.type+'/'+x.id,country:cc,state:t['addr:state']||'',region:t['addr:region']||t['addr:state']||''};
    }).filter(x=>x.name&&Number.isFinite(x.lat)&&Number.isFinite(x.lon)&&dist(c.lat,c.lon,x.lat,x.lon)<=50);
   }catch(e){console.warn('Direkte Umkreissuche nicht verfügbar; lokale Datenbank wird verwendet',e)}
+  try{await loadDatabase()}catch(e){console.warn('Gesamtdatenbank nicht erreichbar; verwende nur Umkreissuche',e)}
   const merged=new Map();
   [...database,...nearby].forEach(r=>{if(r&&r.name&&Number.isFinite(Number(r.lat))&&Number.isFinite(Number(r.lon))){const key=(r.name+'|'+(r.city||'')).toLowerCase();merged.set(key,{...r,lat:Number(r.lat),lon:Number(r.lon)})}});
   all=[...merged.values()].map(r=>({...r,distance:dist(c.lat,c.lon,r.lat,r.lon)}))
