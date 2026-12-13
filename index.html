@@ -463,32 +463,50 @@ async function searchState(){
   const queries=[];
   const serving='(nwr["brewery:taproom"="yes"];nwr["taproom"="yes"];nwr["amenity"="pub"]["brewery"="yes"];nwr["amenity"="bar"]["brewery"="yes"];nwr["amenity"="restaurant"]["brewery"="yes"];nwr["brewery:restaurant"="yes"];);out center tags;';
   if(country==='FR'){
-   // Resolve the region by its Nominatim bounding box. This avoids fragile
-   // assumptions about relation IDs, admin_level values and localized names.
-   const params=new URLSearchParams({format:'jsonv2',addressdetails:'1',limit:'10',countrycodes:'fr',featureType:'state',q:selected+' France'});
-   const nr=await fetch('https://nominatim.openstreetmap.org/search?'+params.toString(),{headers:{'Accept':'application/json','Accept-Language':'fr'}});
-   if(!nr.ok)throw Error('Frankreich-Regionssuche HTTP '+nr.status);
-   const hits=await nr.json();
-   const normalized=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-   const wanted=normalized(selected),aliases=(frAliases[selected]||[]).map(normalized);
-   const hit=(hits||[]).find(x=>{
-    const names=normalized([x.name,x.display_name,x.address?.state,x.address?.region].filter(Boolean).join(' '));
-    return names.includes(wanted)||aliases.some(a=>names.includes(a));
-   })||(hits||[])[0];
-   if(!hit||!Array.isArray(hit.boundingbox)||hit.boundingbox.length!==4)throw Error('Die französische Region '+selected+' konnte geografisch nicht gefunden werden.');
-   const south=Number(hit.boundingbox[0]),north=Number(hit.boundingbox[1]),west=Number(hit.boundingbox[2]),east=Number(hit.boundingbox[3]);
-   if(![south,north,west,east].every(Number.isFinite))throw Error('Ungültige Gebietsgrenzen für '+selected+'.');
-   queries.push('[out:json][timeout:90];(nwr('+south+','+west+','+north+','+east+')["brewery:taproom"="yes"];nwr('+south+','+west+','+north+','+east+')["taproom"="yes"];nwr('+south+','+west+','+north+','+east+')["amenity"="pub"]["brewery"="yes"];nwr('+south+','+west+','+north+','+east+')["amenity"="bar"]["brewery"="yes"];nwr('+south+','+west+','+north+','+east+')["amenity"="restaurant"]["brewery"="yes"];nwr('+south+','+west+','+north+','+east+')["brewery:restaurant"="yes"];);out center tags;');
+   // Resolve French regions directly in OSM; avoid relying on a single
+   // Nominatim "state" lookup which can return an unsuitable feature.
+   const regionCodes={
+    'Auvergne-Rhône-Alpes':'FR-ARA','Bourgogne-Franche-Comté':'FR-BFC',
+    'Bretagne':'FR-BRE','Centre-Val de Loire':'FR-CVL','Corse':'FR-20R',
+    'Grand Est':'FR-GES','Hauts-de-France':'FR-HDF','Île-de-France':'FR-IDF',
+    'Normandie':'FR-NOR','Nouvelle-Aquitaine':'FR-NAQ','Occitanie':'FR-OCC',
+    'Pays de la Loire':'FR-PDL','Provence-Alpes-Côte d’Azur':'FR-PAC'
+   };
+   const serving='(nwr(area.region)["brewery:taproom"="yes"];nwr(area.region)["taproom"="yes"];nwr(area.region)["amenity"="pub"]["brewery"="yes"];nwr(area.region)["amenity"="bar"]["brewery"="yes"];nwr(area.region)["amenity"="restaurant"]["brewery"="yes"];nwr(area.region)["brewery:restaurant"="yes"];);out center tags;';
+   const code=regionCodes[selected];
+   if(code)queries.push('[out:json][timeout:90];area["ISO3166-2"="'+code+'"]->.region;'+serving);
+   const names=[selected,...(frAliases[selected]||[])].filter(Boolean);
+   const namePattern=names.join('|');
+   queries.push('[out:json][timeout:90];rel["boundary"="administrative"]["admin_level"="4"]["name"~"^('+namePattern+')$",i];map_to_area->.region;'+serving);
+   // Bounding-box fallback if the region relation is not indexed.
+   try{
+    const params=new URLSearchParams({format:'jsonv2',addressdetails:'1',limit:'8',countrycodes:'fr',q:selected+', France'});
+    const nr=await fetch('https://nominatim.openstreetmap.org/search?'+params.toString(),{headers:{'Accept':'application/json','Accept-Language':'fr'}});
+    if(nr.ok){
+     const hits=await nr.json();
+     const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+     const wanted=norm(selected);
+     const hit=(hits||[]).find(x=>norm([x.name,x.display_name,x.address?.state,x.address?.region].filter(Boolean).join(' ')).includes(wanted))||(hits||[]).find(x=>Array.isArray(x.boundingbox));
+     if(hit&&Array.isArray(hit.boundingbox)){
+      const south=Number(hit.boundingbox[0]),north=Number(hit.boundingbox[1]),west=Number(hit.boundingbox[2]),east=Number(hit.boundingbox[3]);
+      if([south,north,west,east].every(Number.isFinite)){
+       const bbox='('+south+','+west+','+north+','+east+')';
+       queries.push('[out:json][timeout:90];(nwr'+bbox+'["brewery:taproom"="yes"];nwr'+bbox+'["taproom"="yes"];nwr'+bbox+'["amenity"="pub"]["brewery"="yes"];nwr'+bbox+'["amenity"="bar"]["brewery"="yes"];nwr'+bbox+'["amenity"="restaurant"]["brewery"="yes"];nwr'+bbox+'["brewery:restaurant"="yes"];);out center tags;');
+      }
+     }
+    }
+   }catch(e){console.warn('Nominatim-Fallback für Frankreich nicht verfügbar',e)}
   }else{
    const name=JSON.stringify(selected);
    queries.push('[out:json][timeout:60];rel["boundary"="administrative"]["admin_level"="4"]["name"='+name+'];map_to_area->.region;(nwr(area.region)["brewery:taproom"="yes"];nwr(area.region)["taproom"="yes"];nwr(area.region)["amenity"="pub"]["brewery"="yes"];nwr(area.region)["amenity"="bar"]["brewery"="yes"];nwr(area.region)["amenity"="restaurant"]["brewery"="yes"];nwr(area.region)["brewery:restaurant"="yes"];);out center tags;');
   }
   for(const query of queries){
-   for(const endpoint of ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter']){
+   for(const endpoint of ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.openstreetmap.fr/api/interpreter']){
     try{
      const response=await fetch(endpoint+'?data='+encodeURIComponent(query),{headers:{'Accept':'application/json'}});
      if(!response.ok)throw Error('Overpass HTTP '+response.status);
      const data=await response.json();
+     if(data.remark)throw Error('Overpass: '+data.remark);
      regional=(data.elements||[]).map(x=>{
       const t=x.tags||{},lat=x.lat??x.center?.lat,lon=x.lon??x.center?.lon;
       return {id:'osm-region-'+country+'-'+x.type+'-'+x.id,name:t.name||t.brand||'',address:[t['addr:street'],t['addr:postcode'],t['addr:city']||t['addr:town']||t['addr:village']].filter(Boolean).join(', '),city:t['addr:city']||t['addr:town']||t['addr:village']||'',lat:Number(lat),lon:Number(lon),kind:'pub',breweryType:'taproom',service:'Brauerei mit öffentlich angegebenem Ausschank/Taproom',status:'Ausschank-Angabe laut OpenStreetMap; Öffnungszeiten vor Besuch prüfen',website:t.website||t['contact:website']||'',source:'https://www.openstreetmap.org/'+x.type+'/'+x.id,country,state:country==='DE'?selected:'',region:selected};
