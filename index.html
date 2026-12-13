@@ -472,7 +472,7 @@ async function searchState(){
     'Normandie':'FR-NOR','Nouvelle-Aquitaine':'FR-NAQ','Occitanie':'FR-OCC',
     'Pays de la Loire':'FR-PDL','Provence-Alpes-Côte d’Azur':'FR-PAC'
    };
-   const serving='(nwr(area.region)["brewery:taproom"="yes"];nwr(area.region)["taproom"="yes"];nwr(area.region)["amenity"="pub"]["brewery"="yes"];nwr(area.region)["amenity"="pub"]["microbrewery"="yes"];nwr(area.region)["amenity"="pub"]["brewery"="brewpub"];nwr(area.region)["amenity"="bar"]["brewery"="yes"];nwr(area.region)["amenity"="restaurant"]["brewery"="yes"];nwr(area.region)["brewery:restaurant"="yes"];);out center tags;';
+   const serving='(nwr(area.region)["craft"="brewery"]["taproom"="yes"];nwr(area.region)["brewery:taproom"="yes"];nwr(area.region)["taproom"="yes"];nwr(area.region)["amenity"="pub"]["brewery"="yes"];nwr(area.region)["amenity"="pub"]["microbrewery"="yes"];nwr(area.region)["amenity"="pub"]["brewery"="brewpub"];nwr(area.region)["amenity"="bar"]["brewery"="yes"];nwr(area.region)["amenity"="restaurant"]["brewery"="yes"];nwr(area.region)["brewery:restaurant"="yes"];);out center tags;';
    const code=regionCodes[selected];
    if(code)queries.push('[out:json][timeout:90];area["ISO3166-2"="'+code+'"]->.region;'+serving);
    const names=[selected,...(frAliases[selected]||[])].filter(Boolean);
@@ -491,7 +491,7 @@ async function searchState(){
       const south=Number(hit.boundingbox[0]),north=Number(hit.boundingbox[1]),west=Number(hit.boundingbox[2]),east=Number(hit.boundingbox[3]);
       if([south,north,west,east].every(Number.isFinite)){
        const bbox='('+south+','+west+','+north+','+east+')';
-       queries.push('[out:json][timeout:90];(nwr'+bbox+'["brewery:taproom"="yes"];nwr'+bbox+'["taproom"="yes"];nwr'+bbox+'["amenity"="pub"]["brewery"="yes"];nwr'+bbox+'["amenity"="bar"]["brewery"="yes"];nwr'+bbox+'["amenity"="restaurant"]["brewery"="yes"];nwr'+bbox+'["brewery:restaurant"="yes"];);out center tags;');
+       queries.push('[out:json][timeout:90];(nwr'+bbox+'["craft"="brewery"]["taproom"="yes"];nwr'+bbox+'["brewery:taproom"="yes"];nwr'+bbox+'["taproom"="yes"];nwr'+bbox+'["amenity"="pub"]["brewery"="yes"];nwr'+bbox+'["amenity"="pub"]["microbrewery"="yes"];nwr'+bbox+'["amenity"="bar"]["brewery"="yes"];nwr'+bbox+'["amenity"="restaurant"]["brewery"="yes"];nwr'+bbox+'["brewery:restaurant"="yes"];);out center tags;');
       }
      }
     }
