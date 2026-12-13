@@ -201,7 +201,7 @@ body{
 }
 
 
-.state-progress-wrap{padding:12px;display:grid;gap:10px}
+.country-progress-select{padding:10px 12px;display:grid;gap:6px}.country-progress-select label{font-size:12px;font-weight:800;color:#806c4e}.country-progress-select select{width:100%;padding:11px;border:1px solid #d8c49a;border-radius:10px;background:#fffdf7;color:#2a1b0b;font-weight:750}.state-progress-wrap{padding:12px;display:grid;gap:10px}
 .state-progress-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .state-card{border:1px solid #d8c49a;border-radius:14px;background:#fffdf7;color:#2a1b0b;padding:11px;text-align:left;min-width:0}
 .state-card strong{display:block;font-size:13px;line-height:1.25}
@@ -279,9 +279,10 @@ body.dark .chronicle-mug.selected{background:#57471f!important;border-color:#d6a
  <div id="visitedRows" class="chronicle-list"><div class="empty">Noch keine Brauerei als besucht markiert.</div></div>
 </section>
 <section class="panel hidden" id="stateProgressPanel">
- <div class="resulthead"><div><div class="eyebrow">DEINE BUNDESLAND-CHRONIK</div><h2>Fortschritt nach Bundesland</h2></div></div>
+ <div class="resulthead"><div><div class="eyebrow">DEINE LÄNDER-CHRONIK</div><h2>Fortschritt nach Region</h2></div></div>
+ <div class="country-progress-select"><label for="progressCountry">Land auswählen</label><select id="progressCountry"><option value="DE">🇩🇪 Deutschland</option><option value="FR">🇫🇷 Frankreich</option></select></div>
  <div id="stateProgressContent"><div class="empty">Lade deine Bundesländer …</div></div>
- <p class="state-note">Der Prozentwert bezieht sich auf die Brauereien dieses Bundeslands, die aktuell in der App-Datenbank enthalten sind. Die Datenbank ist nicht vollständig amtlich erfasst.</p>
+ <p class="state-note">Der Prozentwert bezieht sich auf die Brauereien der jeweiligen Region, die aktuell in der App-Datenbank enthalten sind. Die Datenbank ist nicht vollständig amtlich erfasst.</p>
 </section>
 <div class="notice hidden" id="notice"><b>ℹ️ Gut zu wissen:</b> Die Karte zeigt nur Einträge der Typen Mikro-, Nano-, Regional-, Großbrauerei, Brewpub oder Taproom. Bars ohne Brauanlage, Cideries, Flaschenläden, Lohnbrauereien, Planungsprojekte und geschlossene Betriebe werden ausgeschlossen. Gästeverkauf/Ausschank bitte vor dem Besuch prüfen. Die Daten sind nicht amtlich vollständig. Ortssuche: OpenStreetMap/Nominatim. Kartendaten © OpenStreetMap-Mitwirkende.</div>
 <nav class="footer"><button class="active" id="homeBtn"><span class="navicon">🏠</span>Karte</button><button id="favsBtn"><span class="navicon">♡</span>Favoriten</button><button id="visitedBtn"><span class="navicon">✓</span>Besucht</button><button id="statesBtn"><span class="navicon">🇩🇪</span>Länder</button></nav>
@@ -423,6 +424,32 @@ if(localStorage.getItem('beer-dark')==='1'){document.body.classList.add('dark');
 $('homeBtn').onclick=()=>{window.scrollTo({top:0,behavior:'smooth'});$('visitedPanel').classList.add('hidden');$('stateProgressPanel').classList.add('hidden');$('workspace').classList.remove('hidden');$('search').classList.remove('hidden');$('status').classList.remove('hidden');showFavs=false;render();document.querySelectorAll('.footer button').forEach(x=>x.classList.remove('active'));$('homeBtn').classList.add('active')};
 $('favsBtn').onclick=()=>{$('visitedPanel').classList.add('hidden');$('workspace').classList.remove('hidden');$('search').classList.remove('hidden');$('status').classList.remove('hidden');showFavs=true;render();$('results').scrollIntoView({behavior:'smooth'});document.querySelectorAll('.footer button').forEach(x=>x.classList.remove('active'));$('favsBtn').classList.add('active')};
 
+
+const progressRegions={
+ DE:states,
+ FR:['Auvergne-Rhône-Alpes','Bourgogne-Franche-Comté','Bretagne','Centre-Val de Loire','Corse','Grand Est','Hauts-de-France','Île-de-France','Normandie','Nouvelle-Aquitaine','Occitanie','Pays de la Loire','Provence-Alpes-Côte d’Azur']
+};
+const frAliases={
+ 'Auvergne-Rhône-Alpes':['auvergne-rhône-alpes','auvergne-rhone-alpes'],
+ 'Bourgogne-Franche-Comté':['bourgogne-franche-comté','bourgogne-franche-comte'],
+ 'Bretagne':['bretagne','brittany'],
+ 'Centre-Val de Loire':['centre-val de loire'],
+ 'Corse':['corse','corsica'],
+ 'Grand Est':['grand est','alsace','lorraine','champagne-ardenne'],
+ 'Hauts-de-France':['hauts-de-france','nord-pas-de-calais','picardie'],
+ 'Île-de-France':['île-de-france','ile-de-france'],
+ 'Normandie':['normandie','normandy'],
+ 'Nouvelle-Aquitaine':['nouvelle-aquitaine','aquitaine','limousin','poitou-charentes'],
+ 'Occitanie':['occitanie','languedoc-roussillon','midi-pyrénées','midi-pyrenees'],
+ 'Pays de la Loire':['pays de la loire'],
+ 'Provence-Alpes-Côte d’Azur':['provence-alpes-côte d’azur','provence-alpes-cote d azur','paca']
+};
+function progressRegion(r,country){
+ if(country==='DE')return stateOf(r);
+ const raw=[r.region,r.state,r.address,r.city].filter(Boolean).join(' ').toLowerCase();
+ for(const name of progressRegions.FR){if(frAliases[name].some(a=>raw.includes(a)))return name}
+ return '';
+}
 function showStateProgress(){
  showFavs=false;
  $('visitedPanel').classList.add('hidden');
@@ -430,35 +457,37 @@ function showStateProgress(){
  $('workspace').classList.add('hidden');$('search').classList.add('hidden');$('status').classList.add('hidden');$('notice').classList.add('hidden');
  document.querySelectorAll('.footer button').forEach(x=>x.classList.remove('active'));
  $('statesBtn').classList.add('active');
- $('stateProgressContent').innerHTML='<div class="empty">Lade Bundesländer und Fortschritt …</div>';
+ const country=$('progressCountry').value;
+ $('stateProgressContent').innerHTML='<div class="empty">Lade Regionen und Fortschritt …</div>';
  loadDatabase().then(()=>{
   const content=$('stateProgressContent');content.innerHTML='<div class="state-progress-wrap"><div class="state-progress-grid" id="stateCards"></div></div>';
   const grid=$('stateCards');
-  states.forEach(name=>{
-   const total=database.filter(r=>stateOf(r)===name).length;
-   const done=database.filter(r=>stateOf(r)===name&&visited.includes(r.id)).length;
-   const pct=total?Math.round(done/total*100):0;
+  progressRegions[country].forEach(name=>{
+   const rows=database.filter(r=>(r.country||'DE')===country&&progressRegion(r,country)===name);
+   const done=rows.filter(r=>visited.includes(r.id)).length;
+   const total=rows.length,pct=total?Math.round(done/total*100):0;
    const b=document.createElement('button');b.type='button';b.className='state-card';
    b.innerHTML='<strong>'+esc(name)+'</strong><small>'+done+' von '+total+' besucht · '+pct+'%</small><div class="progress-track"><div class="progress-fill" style="width:'+pct+'%"></div></div>';
-   b.onclick=()=>showStateDetail(name);grid.appendChild(b);
+   b.onclick=()=>showStateDetail(name,country);grid.appendChild(b);
   });
- }).catch(()=>{$('stateProgressContent').innerHTML='<div class="empty">Die Bundesländer-Übersicht konnte nicht geladen werden. Bitte erneut versuchen.</div>'});
+ }).catch(()=>{$('stateProgressContent').innerHTML='<div class="empty">Die Länderübersicht konnte nicht geladen werden. Bitte erneut versuchen.</div>'});
 }
-function showStateDetail(name){
- const rows=database.filter(r=>stateOf(r)===name);
+function showStateDetail(name,country){
+ const rows=database.filter(r=>(r.country||'DE')===country&&progressRegion(r,country)===name);
  const done=rows.filter(r=>visited.includes(r.id)).sort((a,b)=>a.name.localeCompare(b.name,'de'));
  const total=rows.length,pct=total?Math.round(done.length/total*100):0;
  const content=$('stateProgressContent');content.innerHTML='';
  const wrap=document.createElement('div');wrap.className='state-detail';
- const back=document.createElement('button');back.className='state-back';back.textContent='← Alle Bundesländer';back.onclick=showStateProgress;
- const h=document.createElement('h3');h.textContent=name;
+ const back=document.createElement('button');back.className='state-back';back.textContent='← Alle Regionen';back.onclick=showStateProgress;
+ const title=document.createElement('h3');title.textContent=name;
  const summary=document.createElement('div');summary.textContent=done.length+' von '+total+' Brauereien besucht · '+pct+'%';
  const track=document.createElement('div');track.className='progress-track';const fill=document.createElement('div');fill.className='progress-fill';fill.style.width=pct+'%';track.appendChild(fill);
  const list=document.createElement('div');list.className='state-visited-list';
- if(!done.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='In diesem Bundesland hast du noch keine Brauerei als besucht markiert.';list.appendChild(empty)}
+ if(!done.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='In dieser Region hast du noch keine Brauerei als besucht markiert.';list.appendChild(empty)}
  done.forEach(r=>{const item=document.createElement('div');item.className='state-visited-item';const title=document.createElement('strong');title.textContent=r.name;const meta=document.createElement('small');meta.textContent=r.address||r.city||'Adresse nicht hinterlegt';item.append(title,meta);list.appendChild(item)});
- wrap.append(back,h,summary,track,list);content.appendChild(wrap);
+ wrap.append(back,title,summary,track,list);content.appendChild(wrap);
 }
+$('progressCountry').onchange=showStateProgress;
 
 async function showVisited(){
  showFavs=false;
