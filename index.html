@@ -459,30 +459,30 @@ async function searchState(){
  const country=$('country').value;status('Suche Brauereien direkt in '+selected+' …');
  try{
   try{await loadDatabase()}catch(e){console.warn('Lokale Brauereidaten nicht erreichbar',e)}
-  let regional=[];
-  const serving='(nwr(area.region)["brewery:taproom"="yes"];nwr(area.region)["taproom"="yes"];nwr(area.region)["amenity"="pub"]["brewery"="yes"];nwr(area.region)["amenity"="bar"]["brewery"="yes"];nwr(area.region)["amenity"="restaurant"]["brewery"="yes"];nwr(area.region)["brewery:restaurant"="yes"];);out center tags;';
+  let regional=[],lastError=null;
   const queries=[];
+  const serving='(nwr["brewery:taproom"="yes"];nwr["taproom"="yes"];nwr["amenity"="pub"]["brewery"="yes"];nwr["amenity"="bar"]["brewery"="yes"];nwr["amenity"="restaurant"]["brewery"="yes"];nwr["brewery:restaurant"="yes"];);out center tags;';
   if(country==='FR'){
-   // Resolve the selected French administrative region through Nominatim first,
-   // then query its exact OSM relation area (not an assumed admin_level).
-   const q=encodeURIComponent(selected+' France');
-   const nr=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=8&countrycodes=fr&q='+q,{headers:{'Accept':'application/json','Accept-Language':'fr'}});
+   // Resolve the region by its Nominatim bounding box. This avoids fragile
+   // assumptions about relation IDs, admin_level values and localized names.
+   const params=new URLSearchParams({format:'jsonv2',addressdetails:'1',limit:'10',countrycodes:'fr',featureType:'state',q:selected+' France'});
+   const nr=await fetch('https://nominatim.openstreetmap.org/search?'+params.toString(),{headers:{'Accept':'application/json','Accept-Language':'fr'}});
    if(!nr.ok)throw Error('Frankreich-Regionssuche HTTP '+nr.status);
    const hits=await nr.json();
-   const aliases=(frAliases[selected]||[]).map(x=>x.toLowerCase());
-   const hit=(hits||[]).find(x=>x.osm_type==='relation'&&((x.class==='boundary'&&x.type==='administrative')||(x.type==='administrative'))&&([x.name,x.display_name,x.address?.state].filter(Boolean).join(' ').toLowerCase().includes(selected.toLowerCase())||aliases.some(a=>[x.name,x.display_name,x.address?.state].filter(Boolean).join(' ').toLowerCase().includes(a))));
-   if(hit&&Number.isFinite(Number(hit.osm_id))){
-    const areaId=3600000000+Number(hit.osm_id);
-    queries.push('[out:json][timeout:60];area('+areaId+')->.region;'+serving);
-   }
+   const normalized=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+   const wanted=normalized(selected),aliases=(frAliases[selected]||[]).map(normalized);
+   const hit=(hits||[]).find(x=>{
+    const names=normalized([x.name,x.display_name,x.address?.state,x.address?.region].filter(Boolean).join(' '));
+    return names.includes(wanted)||aliases.some(a=>names.includes(a));
+   })||(hits||[])[0];
+   if(!hit||!Array.isArray(hit.boundingbox)||hit.boundingbox.length!==4)throw Error('Die französische Region '+selected+' konnte geografisch nicht gefunden werden.');
+   const south=Number(hit.boundingbox[0]),north=Number(hit.boundingbox[1]),west=Number(hit.boundingbox[2]),east=Number(hit.boundingbox[3]);
+   if(![south,north,west,east].every(Number.isFinite))throw Error('Ungültige Gebietsgrenzen für '+selected+'.');
+   queries.push('[out:json][timeout:90];(nwr('+south+','+west+','+north+','+east+')["brewery:taproom"="yes"];nwr('+south+','+west+','+north+','+east+')["taproom"="yes"];nwr('+south+','+west+','+north+','+east+')["amenity"="pub"]["brewery"="yes"];nwr('+south+','+west+','+north+','+east+')["amenity"="bar"]["brewery"="yes"];nwr('+south+','+west+','+north+','+east+')["amenity"="restaurant"]["brewery"="yes"];nwr('+south+','+west+','+north+','+east+')["brewery:restaurant"="yes"];);out center tags;');
+  }else{
+   const name=JSON.stringify(selected);
+   queries.push('[out:json][timeout:60];rel["boundary"="administrative"]["admin_level"="4"]["name"='+name+'];map_to_area->.region;(nwr(area.region)["brewery:taproom"="yes"];nwr(area.region)["taproom"="yes"];nwr(area.region)["amenity"="pub"]["brewery"="yes"];nwr(area.region)["amenity"="bar"]["brewery"="yes"];nwr(area.region)["amenity"="restaurant"]["brewery"="yes"];nwr(area.region)["brewery:restaurant"="yes"];);out center tags;');
   }
-  const names=[...new Set([selected,...(country==='FR'?(frAliases[selected]||[]):[])])];
-  for(const regionName of names){
-   const name=JSON.stringify(regionName);
-   queries.push('[out:json][timeout:60];rel["boundary"="administrative"]["name"='+name+'];map_to_area->.region;'+serving);
-   queries.push('[out:json][timeout:60];area["boundary"="administrative"]["name"='+name+']->.region;'+serving);
-  }
-  let lastError=null;
   for(const query of queries){
    for(const endpoint of ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter']){
     try{
@@ -503,7 +503,7 @@ async function searchState(){
   all=[...unique.values()];render();
   const points=all.filter(r=>Number.isFinite(r.lat)&&Number.isFinite(r.lon)).map(r=>[r.lat,r.lon]);
   if(points.length){map.fitBounds(L.latLngBounds(points).pad(.12),{maxZoom:9});setTimeout(()=>map.invalidateSize(),150);status(all.length+' Brauereien/Ausschank-Einträge in '+selected+' gefunden.')}
-  else{status('Keine Ausschank-Einträge für '+selected+' gefunden. '+(lastError?'Die Kartendatenquelle ist momentan nicht erreichbar.':'In OpenStreetMap sind dort derzeit keine passenden Ausschank-Angaben eingetragen.'));map.setView(country==='FR'?[46.6,2.4]:[51.1,10.45],6);setTimeout(()=>map.invalidateSize(),150)}
+  else{status('Keine passenden Ausschank-Einträge in '+selected+'. '+(lastError?'Die Kartendatenquelle ist momentan nicht erreichbar.':'OpenStreetMap enthält dort aktuell keine passenden Ausschank-Markierungen.'));map.setView(country==='FR'?[46.6,2.4]:[51.1,10.45],6);setTimeout(()=>map.invalidateSize(),150)}
   $('map').scrollIntoView({behavior:'smooth',block:'start'});
  }catch(e){console.error(e);all=[];render();status('Die Regionssuche ist fehlgeschlagen: '+(e.message||'Bitte erneut versuchen.'))}
  finally{busy=false;$('searchBtn').disabled=false}
