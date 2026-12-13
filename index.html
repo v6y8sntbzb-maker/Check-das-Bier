@@ -460,11 +460,13 @@ async function searchState(){
  try{
   try{await loadDatabase()}catch(e){console.warn('Lokale Brauereidaten nicht erreichbar',e)}
   let regional=[];
-  const name=JSON.stringify(selected);
-  const queries=[
-   '[out:json][timeout:60];rel["boundary"="administrative"]["admin_level"="4"]["name"='+name+'];map_to_area->.region;(nwr(area.region)["brewery:taproom"="yes"];nwr(area.region)["taproom"="yes"];nwr(area.region)["amenity"="pub"]["brewery"="yes"];nwr(area.region)["amenity"="bar"]["brewery"="yes"];nwr(area.region)["brewery:restaurant"="yes"];);out center tags;',
-   '[out:json][timeout:60];area["boundary"="administrative"]["admin_level"="4"]["name"='+name+']->.region;(nwr(area.region)["brewery:taproom"="yes"];nwr(area.region)["taproom"="yes"];nwr(area.region)["amenity"="pub"]["brewery"="yes"];nwr(area.region)["amenity"="bar"]["brewery"="yes"];nwr(area.region)["brewery:restaurant"="yes"];);out center tags;'
-  ];
+  const names=[...new Set([selected,...(country==='FR'?(frAliases[selected]||[]):[])])];
+  const queries=[];
+  for(const regionName of names){
+   const name=JSON.stringify(regionName);
+   queries.push('[out:json][timeout:60];rel["boundary"="administrative"]["name"='+name+'];map_to_area->.region;(nwr(area.region)["brewery:taproom"="yes"];nwr(area.region)["taproom"="yes"];nwr(area.region)["amenity"="pub"]["brewery"="yes"];nwr(area.region)["amenity"="bar"]["brewery"="yes"];nwr(area.region)["amenity"="restaurant"]["brewery"="yes"];nwr(area.region)["brewery:restaurant"="yes"];);out center tags;');
+   queries.push('[out:json][timeout:60];area["boundary"="administrative"]["name"='+name+']->.region;(nwr(area.region)["brewery:taproom"="yes"];nwr(area.region)["taproom"="yes"];nwr(area.region)["amenity"="pub"]["brewery"="yes"];nwr(area.region)["amenity"="bar"]["brewery"="yes"];nwr(area.region)["amenity"="restaurant"]["brewery"="yes"];nwr(area.region)["brewery:restaurant"="yes"];);out center tags;');
+  }
   for(const query of queries){
    for(const endpoint of ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter']){
     try{
