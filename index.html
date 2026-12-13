@@ -460,26 +460,41 @@ async function searchState(){
  try{
   try{await loadDatabase()}catch(e){console.warn('Lokale Brauereidaten nicht erreichbar',e)}
   let regional=[];
-  const overpassQuery='[out:json][timeout:60];area["boundary"="administrative"]["admin_level"="4"]["name"='+JSON.stringify(selected)+']->.region;(node(area.region)["craft"="brewery"];way(area.region)["craft"="brewery"];relation(area.region)["craft"="brewery"];node(area.region)["brewery:taproom"="yes"];way(area.region)["brewery:taproom"="yes"];relation(area.region)["brewery:taproom"="yes"];node(area.region)["amenity"="pub"]["brewery"="yes"];way(area.region)["amenity"="pub"]["brewery"="yes"];);out center tags;';
-  for(const endpoint of ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter']){
-   try{
-    const response=await fetch(endpoint+'?data='+encodeURIComponent(overpassQuery),{headers:{'Accept':'application/json'}});
-    if(!response.ok)throw Error('Overpass HTTP '+response.status);
-    const data=await response.json();
-    regional=(data.elements||[]).map(x=>{
-     const t=x.tags||{},lat=x.lat??x.center?.lat,lon=x.lon??x.center?.lon;
-     return {id:'osm-region-'+country+'-'+x.type+'-'+x.id,name:t.name||t.brand||'',address:[t['addr:street'],t['addr:postcode'],t['addr:city']||t['addr:town']||t['addr:village']].filter(Boolean).join(', '),city:t['addr:city']||t['addr:town']||t['addr:village']||'',lat:Number(lat),lon:Number(lon),kind:'pub',breweryType:'taproom',service:'Brauerei-/Ausschank-Eintrag laut OpenStreetMap',status:'Ausschank-Angabe laut OpenStreetMap; Öffnungszeiten vor Besuch prüfen',website:t.website||t['contact:website']||'',source:'https://www.openstreetmap.org/'+x.type+'/'+x.id,country,state:country==='DE'?selected:'',region:selected};
-    }).filter(x=>x.name&&Number.isFinite(x.lat)&&Number.isFinite(x.lon));
-    break;
-   }catch(e){console.warn('Regionale OSM-Abfrage fehlgeschlagen',endpoint,e)}
+  const name=JSON.stringify(selected);
+  const queries=[
+   '[out:json][timeout:60];rel["boundary"="administrative"]["admin_level"="4"]["name"='+name+'];map_to_area->.region;(nwr(area.region)["brewery:taproom"="yes"];nwr(area.region)["taproom"="yes"];nwr(area.region)["amenity"="pub"]["brewery"="yes"];nwr(area.region)["amenity"="bar"]["brewery"="yes"];nwr(area.region)["brewery:restaurant"="yes"];);out center tags;',
+   '[out:json][timeout:60];area["boundary"="administrative"]["admin_level"="4"]["name"='+name+']->.region;(nwr(area.region)["brewery:taproom"="yes"];nwr(area.region)["taproom"="yes"];nwr(area.region)["amenity"="pub"]["brewery"="yes"];nwr(area.region)["amenity"="bar"]["brewery"="yes"];nwr(area.region)["brewery:restaurant"="yes"];);out center tags;'
+  ];
+  for(const query of queries){
+   for(const endpoint of ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter']){
+    try{
+     const response=await fetch(endpoint+'?data='+encodeURIComponent(query),{headers:{'Accept':'application/json'}});
+     if(!response.ok)throw Error('Overpass HTTP '+response.status);
+     const data=await response.json();
+     regional=(data.elements||[]).map(x=>{
+      const t=x.tags||{},lat=x.lat??x.center?.lat,lon=x.lon??x.center?.lon;
+      return {id:'osm-region-'+country+'-'+x.type+'-'+x.id,name:t.name||t.brand||'',address:[t['addr:street'],t['addr:postcode'],t['addr:city']||t['addr:town']||t['addr:village']].filter(Boolean).join(', '),city:t['addr:city']||t['addr:town']||t['addr:village']||'',lat:Number(lat),lon:Number(lon),kind:'pub',breweryType:'taproom',service:'Brauerei mit öffentlich angegebenem Ausschank/Taproom',status:'Ausschank-Angabe laut OpenStreetMap; Öffnungszeiten vor Besuch prüfen',website:t.website||t['contact:website']||'',source:'https://www.openstreetmap.org/'+x.type+'/'+x.id,country,state:country==='DE'?selected:'',region:selected};
+     }).filter(x=>x.name&&Number.isFinite(x.lat)&&Number.isFinite(x.lon));
+     if(regional.length)break;
+    }catch(e){console.warn('Regionale OSM-Abfrage fehlgeschlagen',endpoint,e)}
+   }
+   if(regional.length)break;
   }
-  const combined=[...database.filter(r=>(r.country||'DE')===country&&progressRegion(r,country)===selected),...regional];
+  const local=database.filter(r=>(r.country||'DE')===country&&r.kind==='pub'&&progressRegion(r,country)===selected);
+  const combined=[...local,...regional];
   const unique=new Map();combined.forEach(r=>unique.set((r.name+'|'+(r.city||'')).toLowerCase(),{...r,distance:null}));
   all=[...unique.values()];
   render();
   const points=all.filter(r=>Number.isFinite(r.lat)&&Number.isFinite(r.lon)).map(r=>[r.lat,r.lon]);
-  if(points.length){const bounds=L.latLngBounds(points);map.fitBounds(bounds.pad(.12),{maxZoom:8});status(all.length+' Brauereien/Ausschank-Einträge in '+selected+' gefunden.');}
-  else{status('Für '+selected+' wurden keine passenden Einträge gefunden. Die regionale OpenStreetMap-Abfrage lieferte keine Brauereien.');map.setView(country==='FR'?[46.6,2.4]:[51.1,10.45],6)}
+  if(points.length){
+   map.fitBounds(L.latLngBounds(points).pad(.12),{maxZoom:9});
+   setTimeout(()=>map.invalidateSize(),150);
+   status(all.length+' Brauereien/Ausschank-Einträge in '+selected+' gefunden.');
+  }else{
+   status('Für '+selected+' wurden keine öffentlich markierten Ausschank-/Taproom-Einträge gefunden. Bitte prüfe die Region oder versuche eine andere.');
+   map.setView(country==='FR'?[46.6,2.4]:[51.1,10.45],6);
+   setTimeout(()=>map.invalidateSize(),150);
+  }
   $('map').scrollIntoView({behavior:'smooth',block:'start'});
  }catch(e){console.error(e);all=[];render();status('Die Brauereidaten für '+selected+' konnten nicht geladen werden. Bitte erneut versuchen.')}
  finally{busy=false;$('searchBtn').disabled=false}
