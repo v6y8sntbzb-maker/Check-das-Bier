@@ -271,7 +271,7 @@ body.dark .chronicle-mug.selected{background:#57471f!important;border-color:#d6a
 </section>
 <div class="status" id="status">Gib einen Ort ein oder nutze deinen Standort. Die Suche lädt nur den gewählten Umkreis.</div>
 <div class="workspace" id="workspace">
-<section class="panel mapPanel"><div class="maphead"><div><div class="eyebrow">🍺 DEUTSCHLAND & FRANKREICH</div><h2>Brauerei-Karte</h2></div><span class="pill" id="mapCount">🍺 Alle Brauereien</span></div><div id="map"></div><div class="map-search-tools"><span id="mapPickHint">Tippe auf die Karte, um deinen Suchmittelpunkt festzulegen.</span><button type="button" class="primary" id="searchMapBtn" disabled>In diesem Kartenausschnitt suchen</button></div><div class="legend"><span><i class="dot" style="background:#25805b"></i>Brauerei mit Ausschank laut Datenquelle</span><span>★ Favorit</span></div></section>
+<section class="panel mapPanel"><div class="maphead"><div><div class="eyebrow">🍺 DEUTSCHLAND & FRANKREICH</div><h2>Brauerei-Karte</h2></div><span class="pill" id="mapCount">🍺 Alle Brauereien</span></div><div id="map"></div><div class="map-search-tools"><span id="mapPickHint">Tippe auf die Karte: Die Suche startet automatisch im Umkreis von 50 km.</span><button type="button" class="primary" id="searchMapBtn" disabled>Erneut in diesem 50-km-Umkreis suchen</button></div><div class="legend"><span><i class="dot" style="background:#25805b"></i>Brauerei mit Ausschank laut Datenquelle</span><span>★ Favorit</span></div></section>
 <section class="panel listPanel"><div class="resulthead"><div><div class="eyebrow">ERGEBNISSE</div><h2>Gefundene Brauereien</h2></div><span class="pill" id="count">0 Treffer</span></div><div class="results" id="results"><div class="empty">Noch keine Suche durchgeführt.</div></div></section>
 </div>
 <section class="panel hidden" id="visitedPanel">
@@ -301,8 +301,11 @@ function enableMapSearch(){
   if(pickMarker)map.removeLayer(pickMarker);
   pickMarker=L.circleMarker([c.lat,c.lon],{radius:9,color:'#fff',weight:3,fillColor:'#d18b24',fillOpacity:1}).addTo(map);
   mapSearchPoint=c;
+  $('radius').value='50';
+  $('radiusVal').textContent='50';
   $('searchMapBtn').disabled=false;
-  $('mapPickHint').textContent='Suchpunkt gewählt: '+c.lat.toFixed(4)+', '+c.lon.toFixed(4)+' · Radius: '+$('radius').value+' km';
+  $('mapPickHint').textContent='Suche automatisch im Umkreis von 50 km …';
+  searchAt(c,'dem ausgewählten Kartenpunkt');
  });
 }
 
@@ -412,7 +415,7 @@ all=database.map(r=>({...r,distance:dist(c.lat,c.lon,r.lat,r.lon)})).filter(r=>r
 render();$('map').scrollIntoView({behavior:'smooth',block:'start'});status(all.length+' Brauereien mit Ausschank-Typ im Umkreis von '+radius+' km um '+label+'. Die Datenbank-Typisierung ist kein tagesaktueller Öffnungszeiten-Nachweis.');if(all.length){const bounds=L.latLngBounds(all.map(x=>[x.lat,x.lon]).concat([[c.lat,c.lon]]));map.fitBounds(bounds.pad(.12),{maxZoom:12})}else status('In der lokalen Datenbank sind im Umkreis von '+radius+' km um '+label+' keine Einträge hinterlegt.');busy=false;$('searchBtn').disabled=false}
 async function searchPlace(){const q=$('place').value.trim();if(!q){status('Bitte zuerst einen Ort oder eine Postleitzahl eingeben.');return}status('Suche Ort …');try{const c=await geocode(q);await searchAt(c,q)}catch(e){status(e.message)}}
 async function searchState(){const selected=$('state').value;if(selected==='all')return;if(busy)return;busy=true;$('searchBtn').disabled=true;center=null;showFavs=false;status('Lade Brauereien für '+selected+' …');try{await loadDatabase();all=database.map(r=>({...r,distance:null}));const rows=all.filter(r=>r.kind==='pub'&&(r.country||'DE')===$('country').value&&stateOf(r)===selected);render();const points=rows.filter(r=>Number.isFinite(r.lat)&&Number.isFinite(r.lon)).map(r=>[r.lat,r.lon]);if(points.length){const bounds=L.latLngBounds(points);map.fitBounds(bounds.pad(.12),{maxZoom:8});status(rows.length+' Brauereien mit Ausschank-Typ in '+selected+'.')}else{status('Für '+selected+' wurden in den verfügbaren Daten keine passenden Standorte gefunden.');map.setView([51.1,10.45],6)}$('map').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){status('Die Brauereidaten für '+selected+' konnten nicht geladen werden. Bitte erneut versuchen.')}finally{busy=false;$('searchBtn').disabled=false}}
-$('radius').oninput=()=>{$('radiusVal').textContent=$('radius').value;if(mapSearchPoint)$('mapPickHint').textContent='Suchpunkt gewählt · Radius: '+$('radius').value+' km'};
+$('radius').oninput=()=>{$('radiusVal').textContent=$('radius').value;if(mapSearchPoint)$('mapPickHint').textContent='Suchpunkt gewählt · Radius: 50 km (Kartensuche)'};
 $('searchMapBtn').onclick=()=>{if(!mapSearchPoint)return;searchAt(mapSearchPoint,'dem ausgewählten Kartenpunkt')};
 $('placeBtn').onclick=()=>{closeSuggestions();searchPlace()};$('place').addEventListener('keydown',e=>{if(e.key==='Escape')closeSuggestions();if(e.key==='Enter'){e.preventDefault();closeSuggestions();searchPlace()}});$('searchBtn').onclick=()=>{if($('state').value!=='all')searchState();else if(center)searchAt(center,$('place').value.trim()||'dem gewählten Standort');else searchPlace()};
 $('gpsBtn').onclick=()=>{if(!navigator.geolocation){status('Standort wird von diesem Gerät nicht unterstützt.');return}status('Standort wird ermittelt …');navigator.geolocation.getCurrentPosition(p=>searchAt({lat:p.coords.latitude,lon:p.coords.longitude},'deinem Standort'),()=>status('Standortzugriff nicht möglich. Bitte Ort oder PLZ eingeben.'),{enableHighAccuracy:false,timeout:12000})};
