@@ -479,60 +479,51 @@ async function searchState(){
   async function overpass(query){
    const attempts=endpoints.map(async endpoint=>{
     const controller=new AbortController();
-    const timer=setTimeout(()=>controller.abort(),20000);
+    const timer=setTimeout(()=>controller.abort(),14000);
     try{
-     const response=await fetch(endpoint,{method:'POST',body:'data='+encodeURIComponent(query),headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8','Accept':'application/json'},signal:controller.signal});
+     const response=await fetch(endpoint+'?data='+encodeURIComponent(query),{signal:controller.signal,headers:{'Accept':'application/json'}});
      if(!response.ok)throw Error('Overpass HTTP '+response.status);
      const data=await response.json();
      if(data.remark)throw Error('Overpass: '+data.remark);
      const mapped=mapElements(data);
-     if(!mapped.length)throw Error('Keine Treffer auf diesem Overpass-Server.');
+     if(!mapped.length)throw Error('Diese Overpass-Quelle lieferte keine passenden Einträge.');
      return mapped;
     }finally{clearTimeout(timer)}
    });
-   try{return await Promise.any(attempts)}catch(e){lastError=e;console.warn('Alle Overpass-Server fehlgeschlagen oder ohne Treffer',e);return []}
+   try{return await Promise.any(attempts)}catch(e){lastError=e;return []}
   }
   if(country==='FR'){
-   const serving='(nwr(area.region)["brewery:taproom"="yes"];nwr(area.region)["taproom"="yes"];nwr(area.region)["craft"="brewery"]["taproom"="yes"];nwr(area.region)["amenity"="pub"]["brewery"="yes"];nwr(area.region)["amenity"="pub"]["microbrewery"="yes"];nwr(area.region)["amenity"="pub"]["brewery"="brewpub"];nwr(area.region)["amenity"="bar"]["brewery"="yes"];nwr(area.region)["amenity"="bar"]["microbrewery"="yes"];nwr(area.region)["amenity"="restaurant"]["brewery"="yes"];nwr(area.region)["amenity"="restaurant"]["microbrewery"="yes"];nwr(area.region)["brewery:restaurant"="yes"];);out center tags;';
+   const serving='(nwr(area.region)["brewery:taproom"="yes"];nwr(area.region)["taproom"="yes"];nwr(area.region)["craft"="brewery"]["taproom"="yes"];nwr(area.region)["amenity"="pub"]["brewery"="yes"];nwr(area.region)["amenity"="pub"]["microbrewery"="yes"];nwr(area.region)["amenity"="pub"]["brewery"="brewpub"];nwr(area.region)["amenity"="bar"]["brewery"="yes"];nwr(area.region)["amenity"="restaurant"]["brewery"="yes"];nwr(area.region)["brewery:restaurant"="yes"];);out center tags;';
    const code=regionCodes[selected];
    if(code){
     status('Suche Ausschank-Einträge in '+selected+' …');
     regional=await overpass('[out:json][timeout:35];area["ISO3166-2"="'+code+'"]->.region;'+serving);
    }
    if(!regional.length){
-    status('Ermittle die offizielle Regionsgrenze von '+selected+' …');
+    status('Prüfe alternative Regionsgrenzen für '+selected+' …');
+    const names=[selected,...(frAliases[selected]||[])].filter(Boolean);
+    regional=await overpass('[out:json][timeout:35];rel["boundary"="administrative"]["admin_level"="4"]["name"~"^('+names.join('|')+')$",i];map_to_area->.region;'+serving);
+   }
+   if(!regional.length){
+    status('Suche den Regionsbereich für '+selected+' …');
     try{
-     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),9000);
      try{
-      const params=new URLSearchParams({format:'jsonv2',addressdetails:'1',limit:'8',countrycodes:'fr',q:selected+', France'});
+      const params=new URLSearchParams({format:'jsonv2',addressdetails:'1',limit:'5',countrycodes:'fr',q:selected+', France'});
       const nr=await fetch('https://nominatim.openstreetmap.org/search?'+params.toString(),{signal:controller.signal,headers:{'Accept':'application/json','Accept-Language':'fr'}});
       if(!nr.ok)throw Error('Nominatim HTTP '+nr.status);
       const hits=await nr.json(),wanted=norm(selected);
-      const aliases=(frAliases[selected]||[]).map(norm);
-      const hit=(hits||[]).find(x=>{
-       const label=norm([x.name,x.display_name,x.address?.state,x.address?.region].filter(Boolean).join(' '));
-       return (label.includes(wanted)||aliases.some(alias=>alias&&label.includes(alias)))&&x.osm_type&&x.osm_id;
-      });
-      if(hit&&String(hit.osm_type).toLowerCase()==='relation'){
-       const relQuery='[out:json][timeout:35];rel('+Number(hit.osm_id)+');map_to_area->.region;'+serving;
-       regional=await overpass(relQuery);
-      }
-      if(!regional.length&&hit&&Array.isArray(hit.boundingbox)){
+      const hit=(hits||[]).find(x=>norm([x.name,x.display_name,x.address?.state,x.address?.region].filter(Boolean).join(' ')).includes(wanted))||(hits||[]).find(x=>Array.isArray(x.boundingbox));
+      if(hit&&Array.isArray(hit.boundingbox)){
        const [south,north,west,east]=hit.boundingbox.map(Number);
        if([south,north,west,east].every(Number.isFinite)){
         const bbox='('+south+','+west+','+north+','+east+')';
-        const boxQuery='[out:json][timeout:35];(nwr'+bbox+'["brewery:taproom"="yes"];nwr'+bbox+'["taproom"="yes"];nwr'+bbox+'["craft"="brewery"]["taproom"="yes"];nwr'+bbox+'["amenity"="pub"]["brewery"="yes"];nwr'+bbox+'["amenity"="pub"]["microbrewery"="yes"];nwr'+bbox+'["amenity"="pub"]["brewery"="brewpub"];nwr'+bbox+'["amenity"="bar"]["brewery"="yes"];nwr'+bbox+'["amenity"="bar"]["microbrewery"="yes"];nwr'+bbox+'["amenity"="restaurant"]["brewery"="yes"];nwr'+bbox+'["amenity"="restaurant"]["microbrewery"="yes"];nwr'+bbox+'["brewery:restaurant"="yes"];);out center tags;';
+        const boxQuery='[out:json][timeout:35];(nwr'+bbox+'["brewery:taproom"="yes"];nwr'+bbox+'["taproom"="yes"];nwr'+bbox+'["craft"="brewery"]["taproom"="yes"];nwr'+bbox+'["amenity"="pub"]["brewery"="yes"];nwr'+bbox+'["amenity"="pub"]["microbrewery"="yes"];nwr'+bbox+'["amenity"="pub"]["brewery"="brewpub"];nwr'+bbox+'["amenity"="bar"]["brewery"="yes"];nwr'+bbox+'["amenity"="restaurant"]["brewery"="yes"];nwr'+bbox+'["brewery:restaurant"="yes"];);out center tags;';
         regional=await overpass(boxQuery);
        }
       }
      }finally{clearTimeout(timer)}
-    }catch(e){lastError=e;console.warn('Französische Regionsgrenze konnte nicht aufgelöst werden',e)}
-   }
-   if(!regional.length){
-    status('Prüfe alternative Regionsgrenzen für '+selected+' …');
-    const names=[selected,...(frAliases[selected]||[])].filter(Boolean).map(s=>s.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\$&'));
-    const nameQuery='[out:json][timeout:35];rel["boundary"="administrative"]["admin_level"="4"]["name"~"^('+names.join('|')+')$",i];map_to_area->.region;'+serving;
-    regional=await overpass(nameQuery);
+    }catch(e){lastError=e;console.warn('Regionsbereich konnte nicht aufgelöst werden',e)}
    }
   }
   // German region results come from the already-loaded national/local dataset.
