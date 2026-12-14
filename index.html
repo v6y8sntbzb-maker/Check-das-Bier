@@ -365,6 +365,7 @@ async function loadDatabase(){
   let local=[];
   try{const r=await fetch('./data/brauereien-celle.json');if(r.ok){const j=await r.json();local=Array.isArray(j.breweries)?j.breweries:[]}}catch(e){console.warn('Lokale Ergänzungen nicht geladen',e)}
   let national=[];
+  let france=[]; // Reserved for optional France records; queried on demand in searchState().
   // France is queried separately by the regional search. Never let a slow
   // French Overpass request block the shared German/local database.
   const cacheKey='check-bier-national-v3';
