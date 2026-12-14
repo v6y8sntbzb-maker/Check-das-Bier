@@ -460,6 +460,12 @@ async function searchState(){
  status('Suche Brauereien direkt in '+selected+' …');
  try{
   let regional=[],lastError=null;
+  // Germany's regional results also rely on the national/local database.
+  // Load it before filtering so the fallback is not an empty array.
+  if(country==='DE'){
+   status('Lade Brauereidaten für Deutschland …');
+   try{await loadDatabase()}catch(e){lastError=e;console.warn('Deutsche Brauereidaten konnten nicht geladen werden',e)}
+  }
   const regionCodes={
    'Auvergne-Rhône-Alpes':'FR-ARA','Bourgogne-Franche-Comté':'FR-BFC',
    'Bretagne':'FR-BRE','Centre-Val de Loire':'FR-CVL','Corse':'FR-20R',
@@ -482,7 +488,9 @@ async function searchState(){
      if(!response.ok)throw Error('Overpass HTTP '+response.status);
      const data=await response.json();
      if(data.remark)throw Error('Overpass: '+data.remark);
-     return mapElements(data);
+     const mapped=mapElements(data);
+     if(!mapped.length)throw Error('Diese Overpass-Quelle lieferte keine passenden Einträge.');
+     return mapped;
     }finally{clearTimeout(timer)}
    });
    try{return await Promise.any(attempts)}catch(e){lastError=e;return []}
