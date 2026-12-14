@@ -365,9 +365,13 @@ async function loadDatabase(){
   let local=[];
   try{const r=await fetch('./data/brauereien-celle.json');if(r.ok){const j=await r.json();local=Array.isArray(j.breweries)?j.breweries:[]}}catch(e){console.warn('Lokale Ergänzungen nicht geladen',e)}
   let national=[];
-  let france=[]; // Reserved for optional France records; queried on demand in searchState().
-  // France is queried separately by the regional search. Never let a slow
-  // French Overpass request block the shared German/local database.
+  let france=[];
+  // French taproom entries are stored locally so the France map does not
+  // depend on a live Overpass response to show its baseline results.
+  try{
+   const fr=await fetch('./data/brauereien-frankreich.json');
+   if(fr.ok){const fj=await fr.json();france=Array.isArray(fj.breweries)?fj.breweries:[]}
+  }catch(e){console.warn('Lokale Frankreich-Daten konnten nicht geladen werden',e)}
   const cacheKey='check-bier-national-v3';
   try{const cached=JSON.parse(localStorage.getItem(cacheKey)||'null');if(Array.isArray(cached)&&cached.length>100)national=cached}catch(e){console.warn('Lokaler Datenbank-Cache ungültig',e)}
   if(!national.length){
