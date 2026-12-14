@@ -365,15 +365,8 @@ async function loadDatabase(){
   let local=[];
   try{const r=await fetch('./data/brauereien-celle.json');if(r.ok){const j=await r.json();local=Array.isArray(j.breweries)?j.breweries:[]}}catch(e){console.warn('Lokale Ergänzungen nicht geladen',e)}
   let national=[];
-  let france=[];
-  try{
-   const q='[out:json][timeout:60];area["ISO3166-1"="FR"][admin_level=2]->.fr;(node["craft"="brewery"]["taproom"="yes"](area.fr);way["craft"="brewery"]["taproom"="yes"](area.fr);relation["craft"="brewery"]["taproom"="yes"](area.fr);node["brewery:taproom"="yes"](area.fr);way["brewery:taproom"="yes"](area.fr);relation["brewery:taproom"="yes"](area.fr);node["amenity"="pub"]["brewery"="yes"](area.fr);way["amenity"="pub"]["brewery"="yes"](area.fr););out center tags;';
-   const u='https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q);
-   const rr=await fetch(u,{headers:{'Accept':'application/json'}});
-   if(!rr.ok)throw Error('France OSM '+rr.status);
-   const jj=await rr.json();
-   france=(jj.elements||[]).map(x=>{const t=x.tags||{},lat=x.lat??x.center?.lat,lon=x.lon??x.center?.lon;return {id:'osm-fr-'+x.type+'-'+x.id,name:t.name||t.brand||'Brauerei',address:[t['addr:street'],t['addr:postcode'],t['addr:city']||t['addr:town']||t['addr:village']].filter(Boolean).join(', '),city:t['addr:city']||t['addr:town']||t['addr:village']||t['addr:place']||'',lat:Number(lat),lon:Number(lon),kind:'pub',breweryType:'taproom',service:'Brauerei mit öffentlich angegebenem Taproom/Ausschank',status:'Öffentlicher Ausschank laut OpenStreetMap-Tag; vor Besuch Öffnungszeiten prüfen',website:t.website||t['contact:website']||'',source:'https://www.openstreetmap.org/'+x.type+'/'+x.id,positionAccuracy:'OSM',state:t['addr:state']||t['addr:department']||'',region:t['addr:region']||t['addr:state']||'',country:'FR'}}).filter(x=>x.name&&Number.isFinite(x.lat)&&Number.isFinite(x.lon)&&x.lat>=-22&&x.lat<=52&&x.lon>=-62&&x.lon<=56);
-  }catch(e){console.warn('Frankreich-Daten nicht geladen',e)}
+  // France is queried separately by the regional search. Never let a slow
+  // French Overpass request block the shared German/local database.
   const cacheKey='check-bier-national-v3';
   try{const cached=JSON.parse(localStorage.getItem(cacheKey)||'null');if(Array.isArray(cached)&&cached.length>100)national=cached}catch(e){console.warn('Lokaler Datenbank-Cache ungültig',e)}
   if(!national.length){
@@ -381,7 +374,10 @@ async function loadDatabase(){
    const pages=Array.from({length:8},(_,i)=>i+1);
    const settled=await Promise.allSettled(pages.map(async page=>{
     const url='https://api.openbrewerydb.org/v1/breweries?by_country=Germany&per_page=200&page='+page;
-    const res=await fetch(url,{headers:{'Accept':'application/json'}});
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),12000);
+    let res;
+    try{res=await fetch(url,{headers:{'Accept':'application/json'},signal:controller.signal})}finally{clearTimeout(timeout)}
     if(!res.ok)throw Error('API-Seite '+page+' antwortet mit HTTP '+res.status);
     const json=await res.json();
     if(!Array.isArray(json))throw Error('API-Seite '+page+' lieferte keine Ergebnisliste');
@@ -400,7 +396,7 @@ async function loadDatabase(){
     website:x.website_url||'',source:'https://www.openbrewerydb.org/breweries/Germany',
     positionAccuracy:'address',state:x.state_province||x.state||''
    }));
-   if(!national.length)throw Error('Die deutschlandweite Datenquelle hat keine verwertbaren Standorte geliefert.');
+   if(!national.length&&!local.length)throw Error('Die deutschlandweite Datenquelle hat keine verwertbaren Standorte geliefert.');
    if(failed.length)console.warn(failed.length+' API-Seiten konnten nicht geladen werden');
    try{localStorage.setItem(cacheKey,JSON.stringify(national))}catch(e){console.warn('Datenbank konnte nicht im Gerätespeicher gesichert werden',e)}
   }
@@ -528,10 +524,10 @@ async function searchState(){
      }finally{clearTimeout(timer)}
     }catch(e){lastError=e;console.warn('Regionsbereich konnte nicht aufgelöst werden',e)}
    }
-  }else{
-   const name=JSON.stringify(selected);
-   regional=await overpass('[out:json][timeout:35];rel["boundary"="administrative"]["admin_level"="4"]["name"='+name+'];map_to_area->.region;(nwr(area.region)["brewery:taproom"="yes"];nwr(area.region)["taproom"="yes"];nwr(area.region)["amenity"="pub"]["brewery"="yes"];nwr(area.region)["amenity"="bar"]["brewery"="yes"];nwr(area.region)["amenity"="restaurant"]["brewery"="yes"];nwr(area.region)["brewery:restaurant"="yes"];);out center tags;');
   }
+  // German region results come from the already-loaded national/local dataset.
+  // Avoid a second administrative-boundary query that can stall and discard
+  // valid local results.
   const local=database.filter(r=>(r.country||'DE')===country&&r.kind==='pub'&&progressRegion(r,country)===selected);
   const unique=new Map();[...local,...regional].forEach(r=>unique.set((r.name+'|'+(r.city||'')).toLowerCase(),{...r,distance:null}));
   all=[...unique.values()];render();
