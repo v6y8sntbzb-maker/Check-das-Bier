@@ -497,7 +497,13 @@ async function searchState(){
    }
    return [];
   }
-  if(country==='FR'){
+  if(country==='FR'&&!database.some(r=>(r.country||'DE')==='FR')){
+   try{
+    const fr=await fetch('./data/brauereien-frankreich.json');
+    if(fr.ok){const fj=await fr.json();const rows=Array.isArray(fj.breweries)?fj.breweries:[];const known=new Set(database.map(x=>x.id));database=[...database,...rows.filter(x=>x&&x.id&&!known.has(x.id))]}
+   }catch(e){lastError=e;console.warn('Lokale Frankreich-Daten konnten nicht geladen werden',e)}
+  }
+  if(country==='FR'&&!database.some(r=>(r.country||'DE')==='FR'&&r.kind==='pub'&&progressRegion(r,'FR')===selected)){
    const serving='(nwr(area.region)["brewery:taproom"="yes"];nwr(area.region)["taproom"="yes"];nwr(area.region)["craft"="brewery"]["taproom"="yes"];nwr(area.region)["amenity"="pub"]["brewery"="yes"];nwr(area.region)["amenity"="pub"]["microbrewery"="yes"];nwr(area.region)["amenity"="pub"]["brewery"="brewpub"];nwr(area.region)["amenity"="bar"]["brewery"="yes"];nwr(area.region)["amenity"="restaurant"]["brewery"="yes"];nwr(area.region)["brewery:restaurant"="yes"];);out center tags;';
    const regionRelationIds={'Hauts-de-France':4217435};
    const code=regionCodes[selected];
